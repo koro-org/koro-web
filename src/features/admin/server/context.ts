@@ -11,8 +11,8 @@ import { type PlatformRole, platformRolesOf } from '../roles';
 /**
  * Yönetim paneli bağlamı (WEB-015): oturumdaki kullanıcının kimliği, platform rolleri (`getMe.platform_roles`, menü
  * ve düğme **ipucu**) ve MFA durumu (yeniden doğrulama kanıtı türü; platform rolleri MFA'lı oturum ister, 03 §6.4).
- * İstek başına bir kez (React `cache`; "use cache" değil). Erişimi **engellemez**: rolü olmayan da sayfayı açar, her
- * okuma Go'da 403 alır (`guardAdminPage` → `AdminForbidden`).
+ * İstek başına bir kez (React `cache`; "use cache" değil). Yetki kararı değildir: rolü
+ * olmayana sayfa kapısı (`guardAdminPage`, `guardAdminAction`) yalnız doğru iletiyi gösterir, her uçta karar Go'nun.
  */
 export type AdminContext = {
   userId: string;

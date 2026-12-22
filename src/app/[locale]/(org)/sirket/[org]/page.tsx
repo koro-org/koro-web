@@ -21,6 +21,7 @@ import { hasNoInsights, visibleMetrics } from '@/features/company/insights/model
 import { orgTitle } from '@/features/org/metadata';
 import { type OrgContext, openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
+import { isMfaRequired } from '@/lib/api/http';
 
 export const generateMetadata = orgTitle('overview');
 
@@ -31,7 +32,8 @@ export const generateMetadata = orgTitle('overview');
  * okunur: iki kaynak aynı günleri sayar. Bekleyenler üst çubukta (WEB-167); teslim, gönderim, duyuru, kitle ve paket
  * kartları kalktı (ayrıntı Sonuçlar'da). İncelemedeki şirkette sayı yok, kapalı "Duyuru yaz" (A22; bant kabukta).
  * Yükleniyor: iskelet (`Suspense`); özet okunamazsa sayfa yerinde "Yüklenemedi."; yalnız istatistik okunamazsa
- * sayılar bağlamsız kalır, grafiklerin yerinde "Yüklenemedi.".
+ * sayılar bağlamsız kalır, grafiklerin yerinde "Yüklenemedi.". MFA eksikse sayfa kapısının doğrulama uyarısı
+ * (WEB-207); incelemedeki şirkette sayı olmadığından uyarı da yok.
  */
 export default async function Page({ params }: OrgRouteParams) {
   const ctx = await openOrgPage(params, 'company');
@@ -72,11 +74,13 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
     );
     let summary;
     try {
-      // Kabuktaki bekleyenlerle aynı okuma (`cache`). 403 → `null`: sayı yok.
+      // Kabuktaki bekleyenlerle aynı okuma (`cache`). 403 → `null`: sayı yok; MFA eksikse `guardOrgPage`'e fırlar.
       summary = await loadCompanyHomeSummary(ctx.orgId);
     } catch (error) {
-      if (!bolumHatasiMi(error)) throw error;
-      return sayfa(null, <BolumHatasi error={error} />);
+      if (!(isMfaRequired(error) && ctx.org.status === 'pending_review')) {
+        if (!bolumHatasiMi(error)) throw error;
+        return sayfa(null, <BolumHatasi error={error} />);
+      }
     }
     const range = summary?.range;
     const cip = range ? <DonemCipiMetni period="30" range={range} /> : null;

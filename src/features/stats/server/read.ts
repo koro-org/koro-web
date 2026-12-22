@@ -6,6 +6,7 @@ import {
   getGetAdminQueuesUrl,
 } from '@/lib/api/generated/endpoints/stats/stats';
 import type { QueueStats } from '@/lib/api/generated/model';
+import { isMfaRequired } from '@/lib/api/http';
 import { ApiError } from '@/lib/api/server';
 
 import { NO_FILTERS, type StatsFilterKey, type StatsFilters } from '../filters';
@@ -91,6 +92,28 @@ export async function readStats<R extends OrvalResponse, P extends Query = Query
     }
     const query: Query = { ...(badRange ? {} : range.query), ...applied };
     return result(await read(query), range.invalid || badRange, rejected, applied);
+  }
+}
+
+/**
+ * `readStats` gibi ikincil okuma, ama MFA eksikliğini düz 403'ten ayırır (WEB-207): `mfaRequired` ise sayfa bölümün
+ * yerinde doğrulama uyarısını (`MfaRequiredCard`) gösterir, sayılar sessizce kaybolmaz.
+ */
+export async function readStatsOrMfa<R extends OrvalResponse, P extends Query = Query>(
+  url: (query: P) => string,
+  range: StatsRange,
+  filters?: StatsFilters,
+): Promise<{ stats: StatsRead<Success<R>> | null; mfaRequired: boolean }> {
+  try {
+    return {
+      stats: await readStats<R, P>(url, range, filters ?? NO_FILTERS, []),
+      mfaRequired: false,
+    };
+  } catch (error) {
+    if (!(error instanceof ApiError && HIDDEN.some((status) => status === error.status))) {
+      throw error;
+    }
+    return { stats: null, mfaRequired: isMfaRequired(error) };
   }
 }
 

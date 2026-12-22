@@ -13,11 +13,12 @@ import {
 } from '@/lib/api/generated/endpoints/stats/stats';
 
 /**
- * Kulüp ana sayfasının okumaları (WEB-197). Go 403 (rol, MFA) ya da 404 (hassas kulüpte platform personeli) → `null`:
- * içgörü çizilmez. 5xx ve ağ hatası fırlar, çağıran yerinde "Yüklenemedi." der. `cache`: kabuktaki bekleyenler ve
+ * Kulüp ana sayfasının okumaları (WEB-197). Go 403 (rol) ya da 404 (hassas kulüpte platform personeli) → `null`:
+ * içgörü çizilmez. MFA eksikse fırlar (`surfaceMfa`, sayfa kapısı
+ * doğrulama adımını gösterir). 5xx ve ağ hatası fırlar, çağıran yerinde "Yüklenemedi." der. `cache`: kabuktaki bekleyenler ve
  * sayfa aynı istekte tek okuma; istekler arası saklama yok.
  */
-const HIDDEN = { missing: [403, 404] };
+const HIDDEN = { missing: [403, 404], surfaceMfa: true };
 
 /** Bekleyenler + son 30 günün sayıları (`getOrgHomeSummary`). */
 export const loadClubHomeSummary = cache(async (orgId: string) =>

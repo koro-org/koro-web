@@ -59,13 +59,14 @@ test('platform rolü olmayan hesap yönetim uçlarından 403 alır, ekranda yön
   });
 
   const main = page.getByRole('main');
-  const results = (name: string) => main.getByRole('region', { name, exact: true });
 
-  await test.step('okuma yapan sayfalar yalnız "erişimin yok" der', async () => {
+  await test.step('yönetim sayfaları (arama formları dahil, WEB-207) yalnız "erişimin yok" der', async () => {
     await page.goto(ADMIN_PATHS.home);
     await expect(main.getByText(tr.admin.home.noSections, { exact: true })).toBeVisible();
     await expect(main.getByRole('region').or(main.getByRole('link'))).toHaveCount(0);
     for (const path of [
+      ADMIN_PATHS.users,
+      ADMIN_PATHS.audit,
       ADMIN_PATHS.universities,
       ADMIN_PATHS.user(self),
       ADMIN_PATHS.reports,
@@ -77,19 +78,7 @@ test('platform rolü olmayan hesap yönetim uçlarından 403 alır, ekranda yön
         main.getByRole('heading', { name: tr.admin.forbidden.title, exact: true }),
         path,
       ).toBeVisible();
-      await expect(main.getByRole('form').or(main.getByRole('listitem')), path).toHaveCount(0);
-    }
-  });
-
-  await test.step('arama sayfaları sonuç vermez: Go aramayı reddeder', async () => {
-    for (const [path, search] of [
-      [ADMIN_PATHS.users, tr.admin.users.search],
-      [ADMIN_PATHS.audit, tr.admin.audit.search],
-    ] as const) {
-      await page.goto(path);
-      await main.getByRole('button', { name: search.submit, exact: true }).click();
-      await expect(main.getByText(tr.errors.forbidden, { exact: true }), path).toBeVisible();
-      await expect(results(search.results), path).toHaveCount(0);
+      await expect(main.locator('form').or(main.getByRole('listitem')), path).toHaveCount(0);
     }
   });
 

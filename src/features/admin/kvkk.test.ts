@@ -123,14 +123,14 @@ describe('yönetim paneli: önbellek, adres ve gizli değerler', () => {
     ).toEqual(['features/admin/moderation/components/reported-org.tsx']);
   });
 
-  it('sayfalar okumayı guardAdminPage içinde yapar (403 → anlamlı ekran)', () => {
-    const pages = files.filter(
-      ({ path, text }) => path.endsWith('/page.tsx') && /\bfetchMine\b/.test(text),
-    );
-    expect(pages.length).toBeGreaterThan(10);
-    expect(pages.filter(({ text }) => !/guardAdminPage\(/.test(text)).map((f) => f.path)).toEqual(
-      [],
-    );
+  it('her sayfa sayfa kapısından geçer (403 ya da rol yok → anlamlı ekran); genel bakışın kendi boş hâli var', () => {
+    const pages = files.filter(({ path }) => path.endsWith('/page.tsx'));
+    expect(pages.length).toBeGreaterThan(50);
+    expect(
+      pages
+        .filter(({ text }) => !/return guardAdmin(Page|Action)\(/.test(text))
+        .map(({ path }) => path),
+    ).toEqual(['app/[locale]/(admin)/admin/page.tsx']);
   });
 });
 

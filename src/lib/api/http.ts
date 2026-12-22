@@ -37,6 +37,11 @@ export class ApiError extends Error {
   }
 }
 
+/** Go'nun "rol iki adımlı doğrulama istiyor, bu oturumda yok" 403'ü (03 §6.4); düz yetki reddi değil. */
+export function isMfaRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 403 && error.code === 'authz.mfa_required';
+}
+
 /**
  * `Retry-After` başlığı → saniye. Go yalnız tam sayı saniye yazar (sözleşme: `minimum: 1`); HTTP tarihi biçimi
  * istemcinin saatine bağlı olacağından okunmaz. Geçersiz, sıfır ya da eksik değer → undefined.

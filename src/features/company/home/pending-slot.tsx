@@ -2,6 +2,7 @@ import { unstable_rethrow } from 'next/navigation';
 
 import { loadClubHomeSummary } from '@/features/club/server/home';
 import type { OrgContext } from '@/features/org/server/context';
+import { isMfaRequired } from '@/lib/api/http';
 
 import {
   clubPendingView,
@@ -16,7 +17,7 @@ import { loadCompanyHomeStats, loadCompanyHomeSummary } from './summary';
 /**
  * Kabuğun bekleyenler yuvası (WEB-167; sunucu bileşeni, kabukta `Suspense` içinde): şirket özetini, özette ticaret
  * işleri varsa özetin dönemiyle istatistiği okur (teslim bekleyen kalemler) ve menüyü çizer. İşe alım rolünde yalnız
- * adım gelir (WEB-188): istatistik okunmaz. Go 403 ya da yanıtta şirket işi yok → hiçbir şey. Okuma hatası (5xx/ağ) kabuğu düşürmez: özet okunamazsa menü "yüklenemedi", istatistik okunamazsa okunan satırlar
+ * adım gelir (WEB-188): istatistik okunmaz. Go 403 (MFA eksikliği dahil; uyarı sayfada) ya da yanıtta şirket işi yok → hiçbir şey. Okuma hatası (5xx/ağ) kabuğu düşürmez: özet okunamazsa menü "yüklenemedi", istatistik okunamazsa okunan satırlar
  * + "bir kısmı gösterilemedi" der; ikisinde de "bekleyen yok" demez. Oturum düşmesi ve Next sinyalleri yeniden fırlar.
  */
 export async function PendingSlot({ ctx }: { ctx: OrgContext }) {
@@ -40,6 +41,7 @@ export async function PendingSlot({ ctx }: { ctx: OrgContext }) {
     state = pendingView(summary.todos, delivery) as PendingMenuState;
   } catch (error) {
     unstable_rethrow(error);
+    if (isMfaRequired(error)) return null;
     state = { kind: 'hata' };
   }
   return <PendingMenu state={state} hrefs={pendingHrefs(ctx.paths, range)} />;
@@ -54,6 +56,7 @@ async function ClubPendingSlot({ ctx }: { ctx: OrgContext }) {
     state = view;
   } catch (error) {
     unstable_rethrow(error);
+    if (isMfaRequired(error)) return null;
     state = { kind: 'hata' };
   }
   return <PendingMenu state={state} hrefs={pendingHrefs(ctx.paths)} />;

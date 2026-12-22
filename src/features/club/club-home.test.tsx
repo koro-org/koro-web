@@ -47,6 +47,9 @@ vi.mock('@/i18n/navigation', async () => ({
     throw new Error(`308 ${JSON.stringify(to.href)}`);
   },
 }));
+vi.mock('@/features/auth/server/current-user', () => ({
+  getCurrentUser: async () => ({ mfa_enabled: false }),
+}));
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
   notFound: () => {
@@ -682,7 +685,7 @@ describe('kulüp ana sayfası (WEB-197)', () => {
     expect(screen.queryByText(H.siradaki.yok)).toBeNull();
   });
 
-  it('Go içgörü vermezse (hassas kulüpte platform personeli 404, eksik MFA 403) yalnız kulüp özeti', async () => {
+  it('Go içgörü vermezse (hassas kulüpte platform personeli 404, düz 403) yalnız kulüp özeti', async () => {
     context.mockResolvedValue({ ...manager, role: undefined, platformAdmin: true });
     for (const status of [404, 403]) {
       world.summary = status;
@@ -698,6 +701,13 @@ describe('kulüp ana sayfası (WEB-197)', () => {
       expect(reads()).not.toContain(MONTH);
       view.unmount();
     }
+  });
+
+  it('MFA eksikse (üye olmayan platform yöneticisi) kısa özet değil doğrulama uyarısı (WEB-207)', async () => {
+    read.mockRejectedValue(new ApiError(403, { code: 'authz.mfa_required' }));
+    await draw();
+    expect(screen.getByRole('heading', { name: tr.org.forbidden.mfaTitle })).toBeTruthy();
+    expect(screen.queryByText('Örnek Üniversitesi')).toBeNull();
   });
 
   it('yönetici olmayan üye kısa özeti görür; istatistik ve etkinlik okunmaz, adres yönlenmez', async () => {

@@ -14,7 +14,7 @@ import {
   UNIVERSITY_ID,
 } from './fixtures';
 import { INQUIRIES_SESSION_VALUE } from './inquiries';
-import { expect, loadedMain, SESSION, test } from './test';
+import { expect, loadedMain, PLAIN_SESSION, SESSION, test } from './test';
 
 /**
  * Panel sayfalarının çerçevesi (WEB-193): dört panelde de sıra sayfa başlığı → sekmeler → içerik. Aynı bölümün bütün
@@ -435,6 +435,50 @@ test.describe('açılamayan sayfalar aynı çerçevede', () => {
         await page.setViewportSize({ width, height: 900 });
         await frame(main, strip, `${path} (${width} px)`);
       }
+    }
+  });
+
+  test('ana sayfalarda sayılar sessizce kaybolmaz: aynı uyarı (WEB-207)', async ({
+    page,
+    context,
+  }) => {
+    await context.setExtraHTTPHeaders(session(MFA_SETUP_SESSION_VALUE));
+    for (const path of [university, company]) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      const main = await loadedMain(page);
+      await expect(main.getByRole('heading', { name: F.mfaTitle, exact: true })).toBeVisible();
+      await expect(main.getByText(F.mfaSetupBody, { exact: true })).toBeVisible();
+      await expect(main.getByRole('link', { name: F.mfaSetup, exact: true })).toHaveAttribute(
+        'href',
+        /\/ayarlar\/guvenlik$/,
+      );
+      await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
+    }
+  });
+
+  test('platform rolü yok: arama ve oluşturma sayfaları boş form değil, erişim ekranı (WEB-207)', async ({
+    page,
+    context,
+  }) => {
+    await context.setExtraHTTPHeaders({ cookie: PLAIN_SESSION });
+    for (const path of [
+      '/admin/kullanicilar',
+      '/admin/denetim',
+      '/admin/eposta-bastirma',
+      '/admin/kulupler/yeni',
+      '/admin/kvkk/basvurular/yeni',
+      '/admin/kvkk/ihlaller/yeni',
+      '/admin/finans/yasal-taraflar/yeni',
+      '/admin/katalog/hizmetler',
+      '/admin/kvkk/metinler',
+    ]) {
+      await page.goto(path);
+      const main = await loadedMain(page);
+      const title = main.getByRole('heading', { name: tr.admin.forbidden.title, exact: true });
+      await expect(title, path).toBeVisible();
+      await expect(main.getByText(tr.admin.forbidden.noRole, { exact: true })).toBeVisible();
+      await expect(main.locator('form, input'), path).toHaveCount(0);
     }
   });
 

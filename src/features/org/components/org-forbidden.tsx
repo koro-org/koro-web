@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
-import { PanelDurum } from '@/components/koro/panel/panel-durum';
+import { BolumDurumu, PanelDurum } from '@/components/koro/panel/panel-durum';
 import { buttonVariants } from '@/components/ui/button';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { Link } from '@/i18n/navigation';
@@ -41,23 +41,28 @@ export async function ForbiddenScreen({
  * `verifyMfa`'sı kodu kabul etmez → düğme kuruluma gider (kurulum oturumu da doğrulanmış sayar); kuruluysa kod
  * penceresi açılır, doğrulanınca sayfa yeniden okunur (`StepUpRetry`).
  */
-async function MfaRequiredScreen() {
+async function mfaStep() {
   const [t, me] = await Promise.all([getTranslations('org.forbidden'), getCurrentUser()]);
-  return (
-    <PanelDurum
-      title={t('mfaTitle')}
-      body={t(me.mfa_enabled ? 'mfaVerifyBody' : 'mfaSetupBody')}
-      action={
-        me.mfa_enabled ? (
-          <StepUpRetry />
-        ) : (
-          <Link href={SECURITY_PATH} className={buttonVariants()}>
-            {t('mfaSetup')}
-          </Link>
-        )
-      }
-    />
-  );
+  return {
+    title: t('mfaTitle'),
+    body: t(me.mfa_enabled ? 'mfaVerifyBody' : 'mfaSetupBody'),
+    action: me.mfa_enabled ? (
+      <StepUpRetry />
+    ) : (
+      <Link href={SECURITY_PATH} className={buttonVariants()}>
+        {t('mfaSetup')}
+      </Link>
+    ),
+  };
+}
+
+async function MfaRequiredScreen() {
+  return <PanelDurum {...await mfaStep()} />;
+}
+
+/** Aynı uyarı, sayfanın yalnız bir bölümü MFA istediğinde o bölümün yerinde (WEB-207). */
+export async function MfaRequiredCard() {
+  return <BolumDurumu {...await mfaStep()} />;
 }
 
 /**

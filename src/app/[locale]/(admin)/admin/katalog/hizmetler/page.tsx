@@ -5,7 +5,7 @@ import { CreateServiceForm, ServiceList } from '@/features/admin/catalog/compone
 import { adminTitle } from '@/features/admin/metadata';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
-import { guardAdminPage } from '@/features/admin/server/guard';
+import { guardAdminAction } from '@/features/admin/server/guard';
 import { fetchMine } from '@/features/me/server/fetch';
 import {
   getListServicesUrl,
@@ -19,7 +19,7 @@ export const generateMetadata = adminTitle('services');
  */
 export default async function Page({ params }: AdminRouteParams) {
   const ctx = await openAdminPage(params);
-  return guardAdminPage(async () => {
+  return guardAdminAction('serviceManage', async () => {
     const [t, list] = await Promise.all([
       getTranslations('admin.services'),
       fetchMine<listServicesResponse>(getListServicesUrl()),

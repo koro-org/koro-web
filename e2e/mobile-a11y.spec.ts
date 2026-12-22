@@ -15,6 +15,7 @@ import {
   CONTACT_REQUEST_ID,
   CONVERSATION_ID,
   CONVERSATION_SUBJECT,
+  DPO_SESSION_VALUE,
   FEED_KIND_CURSOR,
   INSTAGRAM_BROKEN_SESSION_VALUE,
   INSTAGRAM_CONNECTED_SESSION_VALUE,
@@ -169,16 +170,20 @@ const EXCEPTIONS: Readonly<
 };
 
 /** Varsayılan oturumda kapalı olan sayfalar: denetim açık oldukları oturumla (WEB-189; kapalı hâli kendi testinde). */
-const ROUTE_SESSIONS: Readonly<Record<string, string>> = Object.fromEntries(
-  [
-    '/sirket/[org]/konusmalar/kulupler',
-    '/sirket/[org]/konusmalar/kulupler/[talep]',
-    '/kulup/[org]/talepler',
-    '/kulup/[org]/talepler/[talep]',
-    '/universite/[org]/talepler',
-    '/universite/[org]/talepler/[talep]',
-  ].map((pattern) => [pattern, INQUIRIES_SESSION_VALUE]),
-);
+const ROUTE_SESSIONS: Readonly<Record<string, string>> = {
+  // Form yalnız KVKK sorumlusuna açık (WEB-207); öteki rol "erişimin yok" görür.
+  '/admin/kvkk/basvurular/yeni': DPO_SESSION_VALUE,
+  ...Object.fromEntries(
+    [
+      '/sirket/[org]/konusmalar/kulupler',
+      '/sirket/[org]/konusmalar/kulupler/[talep]',
+      '/kulup/[org]/talepler',
+      '/kulup/[org]/talepler/[talep]',
+      '/universite/[org]/talepler',
+      '/universite/[org]/talepler/[talep]',
+    ].map((pattern) => [pattern, INQUIRIES_SESSION_VALUE]),
+  ),
+};
 
 const ROUTES = listRoutes().map((route) => ({
   ...route,

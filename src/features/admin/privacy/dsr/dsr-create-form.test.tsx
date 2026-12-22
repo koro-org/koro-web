@@ -21,7 +21,10 @@ import { DsrCreateForm } from './components/dsr-create-form';
 
 const { context } = vi.hoisted(() => ({ context: vi.fn() }));
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
-vi.mock('@/features/admin/server/context', () => ({ openAdminPage: context }));
+vi.mock('@/features/admin/server/context', () => ({
+  openAdminPage: context,
+  loadAdminContext: context,
+}));
 vi.mock('next-intl/server', () => ({
   getTranslations: async (namespace?: string) =>
     createTranslator({ locale: 'tr', messages: tr, namespace: namespace as never }),
@@ -292,8 +295,10 @@ describe('başvuru kayıt sayfası: arama yalnız kullanıcı arama ipucu olan r
         <Page params={Promise.resolve({ locale: 'tr' })} />,
       )) as ReactElement,
     );
-    const searches = (ADMIN_ACTIONS.userSearch as readonly string[]).includes(role);
-    expect(screen.queryByRole('search', { name: F.title }) !== null).toBe(searches);
-    expect(screen.queryByLabelText(C.userId) !== null).toBe(!searches);
+    // Kaydı yalnız KVKK sorumlusu açar (`dsrManage`); öteki rol form yerine erişim ekranını görür (WEB-207).
+    const opens = (ADMIN_ACTIONS.dsrManage as readonly string[]).includes(role);
+    expect(screen.queryByRole('search', { name: F.title }) !== null).toBe(opens);
+    expect(screen.queryByText(tr.admin.forbidden.body) !== null).toBe(!opens);
+    expect(screen.queryByLabelText(C.userId)).toBeNull();
   });
 });

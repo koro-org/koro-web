@@ -12,7 +12,7 @@ export const SESSION = '__Host-koro_session=e2e-oturum';
 
 /**
  * Platform rolü olmayan okurun sahte oturumu (WEB-065): taklit `getMe` bu değerde `platform_roles: []` döndürür
- * (`e2e/fixtures.ts` `PLAIN_SESSION_VALUE`); üyelikler aynı. Yalnız `request` zinciriyle kullanılır.
+ * (`e2e/fixtures.ts` `PLAIN_SESSION_VALUE`); üyelikler aynı. `request` zinciriyle ya da yönlendirmesiz sayfada (WEB-207) kullanılır.
  */
 export const PLAIN_SESSION = '__Host-koro_session=e2e-rolsuz';
 
