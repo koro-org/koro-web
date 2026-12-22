@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
+import './lighthouse/real-clock';
 import base, { baseURL, webServer } from './playwright.config';
 
 /**

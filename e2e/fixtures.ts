@@ -118,6 +118,7 @@ import {
   getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 
+import { E2E_NOW } from './clock';
 import { dispatchHandlers } from './dispatches';
 import {
   inquiriesNeedMfa,
@@ -179,6 +180,8 @@ const NOW = '2026-11-02T10:00:00Z';
 
 // Sabit yanıtların belirtilmeyen alanları da her koşuda aynı olsun.
 faker.seed(20261102);
+// Üretilen "geçmiş" ve "gelecek" tarihler takımın saatine göre (WEB-216).
+faker.setDefaultRefDate(E2E_NOW);
 
 /** Platform rolsüz okurun oturum değeri (WEB-065; `e2e/test.ts` `PLAIN_SESSION`). */
 const PLAIN_SESSION_VALUE = 'e2e-rolsuz';
@@ -333,7 +336,7 @@ const TAX_REVIEW_ROW: AdminOrgDTO = {
 };
 
 // Gün listesi her koşuda iki ayrı güne yayılsın. Bugünkü etkinlik gün sonuna kadar sürer.
-const EVENT_TODAY = dayKey(Date.now(), 'Europe/Istanbul');
+const EVENT_TODAY = dayKey(Date.parse(E2E_NOW), 'Europe/Istanbul');
 const EVENT_TOMORROW = addDays(EVENT_TODAY, 1);
 const EVENT = getGetEventResponseMock({
   event_id: EVENT_ID,
@@ -1068,7 +1071,7 @@ const metric = (
  */
 function productMetrics(request: Request) {
   const from = new URL(request.url).searchParams.get('from');
-  const today = todayIn(new Date());
+  const today = todayIn(new Date(E2E_NOW));
   return {
     ...PRODUCT_METRICS,
     from: from ?? dayString(dayNumber(today)! - 29),
