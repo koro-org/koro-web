@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
 import { createFormatter, createTranslator } from 'next-intl';
-import type { ReactElement, ReactNode } from 'react';
+import { cloneElement, Fragment, type ReactElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getListMyRegistrationsMockHandler } from '@/lib/api/generated/endpoints/events/events.msw';
@@ -136,6 +136,26 @@ describe('öğrenci paneli özeti', () => {
     expect(status.getByRole('link', { name: S.privacyLink }).getAttribute('href')).toBe(
       '/ayarlar/gizlilik',
     );
+  });
+
+  it('uzunluğu bilinmeyen kart işaretli, gelen kart değil: altındakiler yalnız onu bekler (WEB-214)', async () => {
+    allOk();
+    // Yükleniyor hâli: `Suspense` yedekleri (veri kartları hiç çizilmeden).
+    const summary = await StudentSummary({ isMinor: false });
+    const cards = (summary.props as { children: ReactElement<{ fallback: ReactElement }>[] })
+      .children;
+    const { container, unmount } = renderWithProviders(
+      cloneElement(
+        summary,
+        undefined,
+        cards.map((slot, i) => <Fragment key={i}>{slot.props.fallback}</Fragment>),
+      ),
+    );
+    expect(container.querySelectorAll('[data-sirali] > [data-uzunluk="belirsiz"]')).toHaveLength(3);
+    unmount();
+    const drawn = await draw(<StudentSummary isMinor={false} />);
+    expect(drawn.container.querySelector('[data-sirali]')).not.toBeNull();
+    expect(drawn.container.querySelector('[data-uzunluk]')).toBeNull();
   });
 
   it('kayıtlar yaklaşan + geçerli durumlarla, talepler yalnız bekleyen olarak ve sınırlı okunur', async () => {

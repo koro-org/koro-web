@@ -21,7 +21,7 @@ import { describe, expect, it } from 'vitest';
  *   kişisel veri yok). (WEB-058) web push kaydı `features/web-push/store.ts` yalnız `localStorage`'da tek anahtar: Go'nun
  *   abonelik kimliği + hesap kimliğinin özeti (kimlik, uç nokta, anahtar yok; `web-push/client.test.ts`), çıkışta
  *   silinir. (WEB-095) panel yan menüsünün daralma tercihi `components/shell/panel-collapse.ts` yalnız tek görünüm
- *   çerezini yazar (`koro_panel_menu=dar`; kişisel veri ve kimlik yok, sunucu okumaz). (WEB-152) Instagram onayına
+ *   çerezini yazar (`koro_panel_menu=dar`, `panel-menu.ts`; kişisel veri ve kimlik yok). (WEB-152) Instagram onayına
  *   giden kulüp `features/instagram/pending-club.ts` yalnız `sessionStorage`'da kulübün org kimliği, dönüşte silinir.
  *   Etkinlikten hesap açılışında `features/auth/pending-registration.ts` yalnız etkinlik UUID'sini doğrulama yollarına
  *   30 dakikalığına yazar, başarıda siler (`pending-registration.test.ts`). (WEB-183) tema tercihi
@@ -159,8 +159,10 @@ describe('istemcide sır yok', () => {
     // Menü çerezi yalnız görünüm tercihini yazar: tek ad, sabit değer.
     const menu = files.find(({ path }) => path === PANEL_MENU_STORE)!.text;
     expect(menu.match(/document\.cookie =/g)).toHaveLength(1);
-    expect(menu).toMatch(/PANEL_MENU_COOKIE = 'koro_panel_menu'/);
-    expect(menu).toMatch(/const NARROW = 'dar'/);
+    expect(menu).toContain('document.cookie = panelMenuCookie(next)');
+    const menuCookie = files.find(({ path }) => path === 'components/shell/panel-menu.ts')!.text;
+    expect(menuCookie).toMatch(/PANEL_MENU_COOKIE = 'koro_panel_menu'/);
+    expect(menuCookie).toMatch(/const NARROW = 'dar'/);
     // Tema çerezi yalnız görünüm tercihini yazar: satır `theme.ts`'te sabit ad + `beyaz|gece` (WEB-183).
     const theme = files.find(({ path }) => path === THEME_STORE)!.text;
     expect(theme.match(/document\.cookie =/g)).toHaveLength(1);

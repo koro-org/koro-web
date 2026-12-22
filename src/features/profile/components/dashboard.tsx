@@ -108,7 +108,7 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
       {needsVerification ? summary : null}
       {/* Öneri ucu yalnız doğrulanmış öğrenciye açık (diğerine Go 403); ipucu yalnız gereksiz isteği önler. */}
       {me.student.status === 'verified' ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<div hidden data-uzunluk="belirsiz" />}>
           <ForYou />
         </Suspense>
       ) : null}
