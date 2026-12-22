@@ -33,6 +33,7 @@ describe('AuditLog', () => {
         first={{ items: [event(), event({ actor: {}, outcome: 'denied', reason: 'test' })] }}
       />,
     );
+    expect(screen.getAllByText('Üye çıkarma')).toHaveLength(2);
     expect(screen.getAllByText('orgs.member.remove')).toHaveLength(2);
     expect(screen.getByText(/Ayşe Demir/)).toBeTruthy();
     expect(screen.getByText(/sistem/)).toBeTruthy();

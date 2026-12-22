@@ -1,12 +1,11 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 
 import { LoadMore } from '@/components/load-more';
 import { SectionCard } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ActionCode } from '@/features/audit/components/action-name';
+import { ActionCode, useActionName } from '@/features/audit/components/action-name';
 import { listMySecurityEvents } from '@/lib/api/generated/endpoints/audit/audit';
 import type { SecurityEventDTO, SecurityEventList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
@@ -14,20 +13,20 @@ import { useCursorPages } from '@/lib/api/cursor-pages';
 /**
  * Hesabımın güvenlik olayları (`listMySecurityEvents`): giriş, parola, oturum, MFA, rıza olayları; hesaba yapılan
  * reddedilmiş girişler (kim yaptıysa; ardışık aynı nedenli denemeler tek satır) ve destek ekibinin acil erişimleri
- * (gerekçesiyle). Ağ bilgisi (IP öneki, tarayıcı ailesi) yalnız kendi isteklerinde gelir. Eylem ve neden kodları
- * çeviri anahtarına eşlenir; çevirisi olmayan kod olduğu gibi, acil erişim gerekçesi serbest metin olarak gösterilir.
+ * (gerekçesiyle). Ağ bilgisi (IP öneki, tarayıcı ailesi) yalnız kendi isteklerinde gelir. Eylem adları denetim
+ * ekranlarıyla ortak sözlükten (`audit.actions`), neden kodları `security.events.reasons`'tan gelir; çevirisi olmayan kod
+ * olduğu gibi, acil erişim gerekçesi serbest metin olarak gösterilir.
  */
-export const actionKey = (action: string) => `actions.${action.replace(/\./g, '_')}`;
-
 export function SecurityEvents({ first }: { first: SecurityEventList }) {
   const t = useTranslations('security.events');
+  const actionName = useActionName();
   const format = useFormatter();
   const pages = useCursorPages<SecurityEventDTO>(first, (cursor) =>
     listMySecurityEvents({ cursor }),
   );
   const when = (value: string) =>
     format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
-  const label = (key: string, fallback: ReactNode) =>
+  const label = (key: string, fallback: string) =>
     t.has(key as never) ? t(key as never) : fallback;
 
   return (
@@ -40,7 +39,7 @@ export function SecurityEvents({ first }: { first: SecurityEventList }) {
             <p>
               <time dateTime={e.occurred_at}>{when(e.occurred_at)}</time>
               {' · '}
-              {label(actionKey(e.action), <ActionCode action={e.action} />)}
+              {actionName(e.action) ?? <ActionCode action={e.action} />}
               {' · '}
               {t(`outcomes.${e.outcome}`)}
             </p>

@@ -12,6 +12,7 @@ import { LoadMore } from '@/components/load-more';
 import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ActionName } from '@/features/audit/components/action-name';
 import { dayNumber, dayString } from '@/features/audit/filters';
 import { Link } from '@/i18n/navigation';
 import {
@@ -183,6 +184,11 @@ function AuditResults({ params, first }: { params: AuditSearchBody; first: Audit
   return (
     <SectionCard aria-labelledby="admin-audit-results-title" aria-live="polite">
       <h2 id="admin-audit-results-title">{t('results')}</h2>
+      {params.action ? (
+        <p>
+          {t('action')}: <ActionName action={params.action} />
+        </p>
+      ) : null}
       {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
       <ol>
         {pages.items.map((e, i) => (
@@ -195,7 +201,7 @@ function AuditResults({ params, first }: { params: AuditSearchBody; first: Audit
                 })}
               </time>
               {' · '}
-              <code>{e.action}</code>
+              <ActionName action={e.action} />
               {' · '}
               {tOutcome(e.outcome)}
             </p>

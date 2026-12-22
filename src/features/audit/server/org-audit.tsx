@@ -25,6 +25,7 @@ import {
   TO_PARAM,
   todayIn,
 } from '../filters';
+import { ActionName } from '../components/action-name';
 import { AuditLog } from '../components/audit-log';
 
 /**
@@ -109,7 +110,15 @@ export async function renderOrgAudit(ctx: OrgContext, search: SearchParams): Pro
             {t('invalidRange')}
           </Notice>
         ) : null}
-        <Ikincil>{t('range', { from: filter.from, to: filter.to })}</Ikincil>
+        <Ikincil>
+          {t('range', { from: filter.from, to: filter.to })}
+          {filter.action ? (
+            <>
+              {' · '}
+              {t('action')}: <ActionName action={filter.action} />
+            </>
+          ) : null}
+        </Ikincil>
         {first ? (
           <AuditLog
             key={`${filter.from}|${filter.to}|${filter.action ?? ''}`}

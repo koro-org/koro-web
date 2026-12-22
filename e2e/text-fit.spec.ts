@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import { FROZEN_NOW, longNamesURL } from '../playwright.config';
-import { COMPANY_ID } from './fixtures';
+import { CLUB_ID, COMPANY_ID } from './fixtures';
 import { LONG_NAMES_API_PORT } from './global-setup';
 import { INQUIRY_REPORT_ID } from './inquiries';
 import { fillPattern, listRoutes, ROUTE_SESSIONS, routeParam, SIGNED_OUT_GROUPS } from './routes';
@@ -41,26 +41,20 @@ const REDIRECTS: ReadonlySet<string> = new Set([
   '/sirket/[org]/duyurular/gonderimler',
 ]);
 
-/** Ham işlem kodu: kodun okunur adla gösterilmesi ayrı iş (WEB-204 raporu, B9). */
-const AUDIT_CODE = {
-  text: /^(messaging|identity)\.[a-z_./]+$/,
-  reason: 'WEB-204 B9: denetim kaydında ham işlem kodu; okunur ada çevrilince kalkar',
-};
-
 /**
  * Bilinen kusurlar: rota, metin ve ticket'ıyla dar yazılır. Artık görülmeyen istisna testi kırar; düzeltme
  * kendi satırını siler.
  */
-const KNOWN: readonly { pattern: string; text: RegExp; reason: string }[] = [
-  { pattern: '/kulup/[org]/denetim', ...AUDIT_CODE },
-  { pattern: '/sirket/[org]/denetim', ...AUDIT_CODE },
-  { pattern: '/universite/[org]/denetim', ...AUDIT_CODE },
-];
+const KNOWN: readonly { pattern: string; text: RegExp; reason: string }[] = [];
 
 const ROUTES = listRoutes().filter((route) => !REDIRECTS.has(route.pattern));
 
 /** Envanterdeki bir sayfanın ayrı düzeni olan öteki hâlleri. */
 const VIEWS: readonly { name: string; path: string }[] = [
+  {
+    name: 'kulüp denetim kaydı, işlem süzgeciyle (WEB-212)',
+    path: `/kulup/${CLUB_ID}/denetim?islem=messaging.club_inquiry_message.report`,
+  },
   {
     name: 'şirket takvimi, hafta görünümü',
     path: `/sirket/${COMPANY_ID}/etkinlikler?gorunum=hafta`,

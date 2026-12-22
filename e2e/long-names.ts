@@ -78,13 +78,20 @@ const LONG = {
   version: ['2026-1'],
   date: ['2026-12-30'],
   account: ['platform_commission_revenue', 'seller_payable'],
-  action: ['messaging.contact_request.list_received', 'identity.edu_verification.submit_document'],
+  action: [
+    'messaging.contact_request.list_received',
+    'identity.edu_verification.submit_document',
+    // Sözlükte adı olmayan kod ham hâliyle görünür (WEB-212).
+    'future_module.unknown_long_entity.not_yet_named',
+  ],
   service: ['social_media_post', 'targeted_post_quota'],
   code: ['document_verification_required'],
   userAgent: [
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
   ],
   ip: ['2001:0db8:85a3:0000:0000:8a2e:0370:7334'],
+  // Kişiye yalnız ağ öneki gider (sözleşme: /24 ya da /48).
+  ipPrefix: ['2001:4db8:85a3::/48'],
 } satisfies Record<string, readonly string[]>;
 type Kind = keyof typeof LONG;
 
@@ -135,7 +142,8 @@ const BY_KEY: readonly (readonly [RegExp, Kind])[] = [
   [/version/, 'version'],
   [/(_date|_month|deadline|graduation|^month|period)$/, 'date'],
   [/user_agent/, 'userAgent'],
-  [/^ip(_prefix)?$/, 'ip'],
+  [/^ip$/, 'ip'],
+  [/^ip_prefix$/, 'ipPrefix'],
   [/city|region/, 'city'],
   [/district/, 'district'],
   [/^(line1|line2|address)$/, 'address'],
