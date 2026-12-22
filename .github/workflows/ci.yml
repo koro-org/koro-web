@@ -373,8 +373,8 @@ jobs:
           retention-days: 7
 
   # WEB-080 (uyum E-3, MVP 8): ana public sayfaların mobil Lighthouse ölçümü (`playwright.lighthouse.config.ts`: aynı
-  # standalone derleme + API taklidi; `@lhci/cli` sürümü sabit, npx ile). Eşik ilk sürümde uyarı (performans ≥ 80 BA
-  # §6.3, diğerleri ≥ 90): sahte API + paylaşımlı makine, kabul listesindeki yeri açık. Skorlar iş özetinde. Tarayıcı:
+  # standalone derleme + API taklidi; `@lhci/cli` sürümü sabit, npx ile). Performans eşiği (≥ 80, BA §6.3)
+  # uyarı: sahte API + paylaşımlı makine, kabul listesindeki yeri açık; diğerleri (≥ 90) işi kırar. Skorlar iş özetinde. Tarayıcı:
   # koşucunun Google Chrome'u (Playwright'ın headless shell'i değil; tarayıcı fikstürü açılmaz). OPS-043: e2e
   # parçalarıyla paralel, ayrı iş.
   lighthouse:

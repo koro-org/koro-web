@@ -8,8 +8,10 @@ import { failureMessage, lhciOutcome } from './outcome';
 
 /**
  * Ana public sayfaların mobil Lighthouse ölçümü (WEB-080). Sürüm sabit, `npx` ile (bağımlılık eklenmez); ayar ve
- * eşikler `lighthouserc.json`, rapor `lighthouse-report/` (CI'da artifact). Eşik ilk sürümde uyarıdır: ölçüm
- * sahte API'yle ve paylaşımlı makinede, kabul listesindeki yeri açık (E-3; DECISIONS-LOG WEB-080).
+ * eşikler `lighthouserc.json`, rapor `lighthouse-report/` (CI'da artifact). Erişilebilirlik, en iyi
+ * uygulamalar ve SEO eşiği işi kırar (OPS-047); performans uyarıdır: sahte API ve paylaşımlı makinede puan koşucuya
+ * göre oynar, kabul listesindeki yeri açık (E-3; DECISIONS-LOG WEB-080). LHCI 0.15.1 kategorilerde `median-run`'ı
+ * uygulamaz (üç ölçümün en iyisini alır); kıran eşikler bu yüzden `median`.
  *
  * Dil (WEB-082): Türkçe varsayılan dil öneksizdir; next-intl çerezsiz istekte `Accept-Language`'a bakar. Başsız
  * Chrome `--lang`'ı yok saydı (Accept-Language en-US → beş sayfa da `/en`'e yönlendi), bu yüzden başlık
@@ -115,7 +117,7 @@ function writeSummary(): void {
     '| --- | --- | --- | --- | --- |',
     ...rows,
     '',
-    'Eşik (uyarı): performans ≥ 80, diğerleri ≥ 90. Sahte API, paylaşımlı CI makinesi.',
+    'Eşik: performans ≥ 80 (uyarı), diğerleri ≥ 90 (işi kırar). Sahte API, paylaşımlı CI makinesi.',
     '',
   ].join('\n');
   console.log(table);
