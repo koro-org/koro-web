@@ -1,5 +1,5 @@
 import { STATUS_PARAM, TAX_ID_REVIEW_PARAM } from '@/features/org/list';
-import type { QueueStats } from '@/lib/api/generated/model';
+import type { OldestWaitingDTO, QueueStats } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 /**
@@ -20,7 +20,13 @@ export type QueueKey =
 
 export type QueueHref = string | { pathname: string; query: Record<string, string> };
 
-export type QueueRow = { key: QueueKey; value: number; href: QueueHref };
+export type QueueRow = {
+  key: QueueKey;
+  value: number;
+  href: QueueHref;
+  /** Kuyruktaki en eski işin zamanı (BE-293 `oldest_waiting_at`); boşsa ya da Go vermediyse `null`. */
+  oldest: string | null;
+};
 
 /** Ana sayfa ve yönetim aramasında aynı süzgeçle açılan listeler. */
 export const ORG_REVIEWS = {
@@ -33,23 +39,48 @@ export const PENDING_CLAIMS = {
 };
 
 export function queueRows(q: QueueStats, kvkkSecondApprovalOnly: boolean): QueueRow[] {
-  const rows: { key: QueueKey; value: number | null; href: QueueHref }[] = [
-    { key: 'orgReviews', value: q.org_reviews, href: ORG_REVIEWS },
+  // Alanı vermeyen eski sunucuda cümle yazılmaz.
+  const oldest = (field: keyof OldestWaitingDTO) =>
+    (q as Partial<QueueStats>).oldest_waiting_at?.[field] ?? null;
+  const rows: (Omit<QueueRow, 'value'> & { value: number | null })[] = [
+    {
+      key: 'orgReviews',
+      value: q.org_reviews,
+      href: ORG_REVIEWS,
+      oldest: oldest('org_reviews'),
+    },
     // Vergi kimliği kararı bekleyen şirketler (BE-206; WEB-091): kuruluş listesinin süzgeçli kuyruğu.
     {
       key: 'taxIdReviews',
       value: q.tax_id_reviews,
       href: { pathname: ADMIN_PATHS.orgs, query: { [TAX_ID_REVIEW_PARAM]: '1' } },
+      oldest: oldest('tax_id_reviews'),
     },
-    { key: 'clubClaims', value: q.club_claims, href: PENDING_CLAIMS },
-    { key: 'contentReports', value: q.content_reports, href: ADMIN_PATHS.reports },
+    {
+      key: 'clubClaims',
+      value: q.club_claims,
+      href: PENDING_CLAIMS,
+      oldest: oldest('club_claims'),
+    },
+    {
+      key: 'contentReports',
+      value: q.content_reports,
+      href: ADMIN_PATHS.reports,
+      oldest: oldest('content_reports'),
+    },
     // Go dpo olmayan platform yöneticisine yalnız ikinci onay bekleyenleri sayar (BE-192, 03 k32); etiket bunu söyler.
     {
       key: kvkkSecondApprovalOnly ? 'kvkkRequestsSecondApproval' : 'kvkkRequests',
       value: q.kvkk_requests,
       href: ADMIN_PATHS.dataRequests,
+      oldest: oldest('kvkk_requests'),
     },
-    { key: 'studentDocuments', value: q.student_documents, href: ADMIN_PATHS.eduVerifications },
+    {
+      key: 'studentDocuments',
+      value: q.student_documents,
+      href: ADMIN_PATHS.eduVerifications,
+      oldest: oldest('student_documents'),
+    },
   ];
   return rows.filter((row): row is QueueRow => row.value !== null);
 }

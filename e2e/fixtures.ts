@@ -58,6 +58,7 @@ import { getListMyRecommendationsMockHandler } from '@/lib/api/generated/endpoin
 import {
   getGetAdminQueuesMockHandler,
   getGetAdminStatsMockHandler,
+  getGetClubRegistrationTrendMockHandler,
   getGetClubStatsMockHandler,
   getGetCompanyStatsMockHandler,
   getGetOrgHomeSummaryMockHandler,
@@ -416,6 +417,16 @@ const NEXT_EVENT = {
   title: 'Bilim Söyleşisi',
   starts_at: `${EVENT_TOMORROW}T09:00:00Z`,
   ends_at: `${EVENT_TOMORROW}T15:00:00Z`,
+};
+/** Kulübün sıradaki etkinliği (WEB-202): 9 gün sonra, kayıtları gün gün artıyor. */
+const CLUB_NEXT_EVENT = {
+  ...EVENT,
+  event_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e8a09',
+  slug: 'acik-kaynak-katki-gunu',
+  title: 'Açık Kaynak Katkı Günü',
+  starts_at: `${addDays(EVENT_TODAY, 9)}T15:00:00Z`,
+  ends_at: `${addDays(EVENT_TODAY, 9)}T18:00:00Z`,
+  capacity: 80,
 };
 /** Ajanda bitiş gününü de içerir. Sonraki pencere yoklaması önceki kartları geri almamalı. */
 function eventCards(request: Request) {
@@ -962,7 +973,16 @@ const ADMIN_STATS = {
     kvkk_requests: 1,
     student_documents: 0,
     tax_id_reviews: 0,
+    oldest_waiting_at: {
+      org_reviews: `${addDays(EVENT_TODAY, -6)}T09:00:00Z`,
+      club_claims: `${addDays(EVENT_TODAY, -2)}T09:00:00Z`,
+      content_reports: `${EVENT_TODAY}T05:00:00Z`,
+      kvkk_requests: `${addDays(EVENT_TODAY, -11)}T09:00:00Z`,
+      student_documents: null,
+      tax_id_reviews: null,
+    },
   },
+  clubs: { active_in_range: 17 },
   users: {
     total: 1840,
     new_in_range: 120,
@@ -1019,8 +1039,27 @@ function productMetrics(request: Request) {
   };
 }
 
+/** Pazartesiden başlayan son 12 hafta (BE-293): ilk ikisi 10'dan az, ortada bir hafta ölçülmemiş. */
+const WEEKLY = [null, null, 214, 288, 351, undefined, 506, 588, 655, 742, 801, 852].flatMap(
+  (count, i) => {
+    const today = dayNumber(EVENT_TODAY)!;
+    const monday = today - ((today + 3) % 7) - (11 - i) * 7;
+    return count === undefined
+      ? []
+      : [
+          {
+            week_start: dayString(monday),
+            day: dayString(Math.min(monday + 6, today)),
+            count,
+            suppressed: count === null,
+          },
+        ];
+  },
+);
+
 const PRODUCT_METRICS = {
   as_of: NOW,
+  active_students_weekly: WEEKLY,
   period: [
     metric('engaged_verified_students', 'count', 412, null, 412),
     metric('event_attendance_rate', 'ratio', 702, 930, 0.755),
@@ -1074,15 +1113,23 @@ const CLUB_STATS = {
   members: {
     active: 148,
     pending_requests: 3,
-    joined_in_range: 37,
-    left_in_range: 9,
-    net_growth: 28,
+    joined_in_range: 88,
+    left_in_range: 13,
+    net_growth: 75,
     monthly: [
+      [0, 0],
+      [21, 0],
+      [17, 1],
+      [6, 0],
+      [4, 2],
+      [2, 1],
+      [0, 0],
+      [1, 0],
       [8, 2],
       [14, 3],
       [6, 1],
       [9, 3],
-    ].map(([joined, left], i) => ({ month: monthBack(3 - i), joined: joined!, left: left! })),
+    ].map(([joined, left], i) => ({ month: monthBack(11 - i), joined: joined!, left: left! })),
   },
   events: {
     count: 4,
@@ -1131,10 +1178,47 @@ const CLUB_MONTH_STATS = {
   },
 };
 
+/** İlk kayıttan etkinliğe `until` gün kalana kadar gün gün toplam kayıt (BE-293). */
+const trendDays = (startsIn: number, until: number, counts: number[]) =>
+  counts.map((registered, i) => {
+    const days_left = until + counts.length - 1 - i;
+    return { date: addDays(EVENT_TODAY, startsIn - days_left), days_left, registered };
+  });
+
+/** Sıradaki etkinliğin kayıtları, bir önceki etkinlikle (WEB-202). */
+const CLUB_TREND = {
+  next: {
+    event_id: CLUB_NEXT_EVENT.event_id,
+    title: CLUB_NEXT_EVENT.title,
+    starts_at: CLUB_NEXT_EVENT.starts_at,
+    days: trendDays(9, 9, [3, 7, 9, 10, 14, 19, 22, 23, 25, 31, 36, 38, 42]),
+  },
+  previous: {
+    event_id: CLUB_STATS.events.items[1]!.event_id,
+    title: CLUB_STATS.events.items[1]!.title,
+    starts_at: CLUB_STATS.events.items[1]!.starts_at,
+    days: trendDays(
+      -6,
+      0,
+      [
+        2, 4, 5, 5, 8, 11, 12, 12, 15, 17, 18, 20, 21, 24, 26, 26, 29, 30, 31, 35, 41, 47, 52, 58,
+        66, 71, 77, 80,
+      ],
+    ),
+  },
+};
+
 /** Kulüp ana sayfası (`getOrgHomeSummary`; WEB-197). */
 const CLUB_HOME = {
   org_kind: 'club' as const,
   range: CLUB_MONTH,
+  next_event: {
+    event_id: CLUB_NEXT_EVENT.event_id,
+    title: CLUB_NEXT_EVENT.title,
+    starts_at: CLUB_NEXT_EVENT.starts_at,
+    ends_at: CLUB_NEXT_EVENT.ends_at,
+    registered: 42,
+  },
   todos: [
     { key: 'membership_requests' as const, count: 3, more: false },
     { key: 'event_suggestions' as const, count: 0, more: false },
@@ -2048,15 +2132,9 @@ export const fixtureHandlers = [
     const entry = Object.entries(ORGS).find(([, o]) => o.slug === params.slug);
     return org(entry ? entry[0] : CLUB_ID);
   }),
-  // Kulüp ana sayfasının "Sıradaki etkinlik" okuması (WEB-197; 100'erli, yalnız yayındakiler); öteki listeler üretilir.
-  http.get(`*/api/v1/orgs/${CLUB_ID}/events`, ({ request }) =>
-    new URL(request.url).searchParams.get('limit') === '100'
-      ? HttpResponse.json({ items: [NEXT_EVENT] })
-      : undefined,
-  ),
   getGetEventMockHandler(({ params }) => {
     if (params.eventId === MEMBERS_EVENT_ID) return MEMBERS_EVENT;
-    return params.eventId === NEXT_EVENT.event_id ? NEXT_EVENT : EVENT;
+    return [NEXT_EVENT, CLUB_NEXT_EVENT].find((e) => e.event_id === params.eventId) ?? EVENT;
   }),
   getGetEventFormMockHandler(EVENT_FORM),
   // Yasal taraf (WEB-059): şirket paneli yalnız alıcı tarafını, satıcı panelleri alacaklı tarafını çizer.
@@ -2097,6 +2175,7 @@ export const fixtureHandlers = [
       ? CLUB_MONTH_STATS
       : CLUB_STATS,
   ),
+  getGetClubRegistrationTrendMockHandler(CLUB_TREND),
   getGetCompanyStatsMockHandler(COMPANY_STATS),
   getGetOrgHomeSummaryMockHandler(({ params }) =>
     String(params.orgId) === COMPANY_ID

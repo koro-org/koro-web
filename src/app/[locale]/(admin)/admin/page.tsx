@@ -48,8 +48,8 @@ const readMetrics = (range: StatsRange) =>
  * `getAdminQueues`, her platform rolüne; sıfır kutu gizli; toplamanın onay kuyruğu BE-231 özetinden), uyarılar (BE-231
  * `adminGetIngestSummary`: hatalı ve sessiz kaynak sayısı),
  * dört ölçüm (BE-164 `adminGetProductMetrics`, yalnız platform yöneticisi; dönem seçici yalnız dönem ölçümlerinde, kuyrukları
- * etkilemez) ve iki grafik (WEB-198: Öğrenciler, Kulüpler; BE-163 `getAdminStats` + aynı ölçümler; dönem seçiciden bağımsız,
- * her zaman son 30 gün). KVKK sorumlusunda denetim kaydına bağlantı. Denetim kaydı burada okunmaz. Her okuma ikincildir: Go 403/404/429 →
+ * etkilemez) ve dönem seçiciden bağımsız grafikler (WEB-198: Öğrenciler, Kulüpler; BE-163 `getAdminStats` + aynı ölçümler,
+ * her zaman son 30 gün; WEB-202: aktif öğrencinin 12 haftası). KVKK sorumlusunda denetim kaydına bağlantı. Denetim kaydı burada okunmaz. Her okuma ikincildir: Go 403/404/429 →
  * bölüm yok; başka Go hatası → bölüm yerinde "Yüklenemedi." Menüyü tekrar eden bölüm kartları yok (07 §1 ilke 8).
  */
 export default async function Page({
@@ -90,6 +90,7 @@ export default async function Page({
         {pendingBoxes(queueData, kvkkSecondApprovalOnly, ingestPending) !== null ? (
           <PendingWork
             initial={queueData}
+            today={today}
             kvkkSecondApprovalOnly={kvkkSecondApprovalOnly}
             ingestPending={ingestPending}
             ingestUnavailable={showIngest && summary === null}
@@ -127,6 +128,8 @@ export default async function Page({
                   : last30
             }
             stats={stats.ok ? { ok: true, value: stats.value?.data ?? null } : stats}
+            weekly={metricsData.active_students_weekly}
+            today={today}
           />
         ) : null}
         {showAudit ? <AuditLink /> : null}

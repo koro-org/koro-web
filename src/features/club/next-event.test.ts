@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { EventCardDTO } from '@/lib/api/generated/model';
+import type { EventDTO, HomeSummary } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/server';
 
-import { isOngoing, pickNextEvent } from './next-event';
+import { isOngoing } from './next-event';
 
 /**
- * Kulüp panelinin sıradaki etkinliği (WEB-177, `kulup-panel`): seçim kuralı ve okuma. Okumalar taklit; kişisel veri yok.
+ * Kulüp panelinin sıradaki etkinliği (WEB-177, WEB-202): seçimi ve kayıt sayısını Go'nun özeti verir, ayrıntı `getEvent`.
  */
 const fetchMine = vi.fn();
 
@@ -16,98 +16,73 @@ vi.mock('@/features/me/server/fetch', () => ({
 
 const { loadNextEvent } = await import('./server/overview');
 
-const ORG = '0190a000-0000-7000-8000-00000000c001';
 const NOW = new Date('2026-12-20T12:00:00Z');
-const HOUR = 60 * 60 * 1000;
-
-let n = 0;
-function card(startsInHours: number, over: Partial<EventCardDTO> = {}): EventCardDTO {
-  n += 1;
-  const starts = new Date(NOW.getTime() + startsInHours * HOUR);
-  return {
-    event_id: `0190a000-0000-7000-8000-00000000e${String(n).padStart(3, '0')}`,
-    title: `Etkinlik ${n}`,
-    slug: `etkinlik-${n}`,
-    status: 'published',
-    starts_at: starts.toISOString(),
-    ends_at: new Date(starts.getTime() + 2 * HOUR).toISOString(),
-    display_timezone: 'Europe/Istanbul',
-    category: 'technology',
-    format: 'in_person',
-    visibility: 'public',
-    registration_mode: 'auto',
+const next = {
+  event_id: '0190a000-0000-7000-8000-00000000e001',
+  title: 'Tanışma',
+  starts_at: '2026-12-21T15:00:00Z',
+  ends_at: '2026-12-21T17:00:00Z',
+  registered: 12,
+};
+const summary = (over: Partial<HomeSummary> = {}) => ({ metrics: [], next_event: next, ...over });
+const details = (over: Partial<EventDTO> = {}) =>
+  ({
+    ...next,
+    display_timezone: 'Europe/Berlin',
     requires_registration: true,
-    shareable_by_others: true,
-    targetable: true,
-    org: { org_id: ORG, kind: 'club', name: 'Örnek Kulübü', slug: 'ornek' },
+    capacity: 40,
+    checkin_enabled: true,
+    // Özetinkiyle ayrışsa da kullanılmaz: hassas etkinlikte platform personeline sayı buradan sızardı (BE-295).
+    confirmed_count: 99,
     ...over,
-  } as EventCardDTO;
-}
+  }) as EventDTO;
 
-describe('pickNextEvent', () => {
-  it('geçmişi atlar, yayındaki ilk bitmemiş etkinliği seçer; süren etkinlik de sıradakidir', () => {
-    const past = card(-48);
-    const ongoing = card(-1);
-    const future = card(24);
-    expect(pickNextEvent([past, ongoing, future], NOW)).toBe(ongoing);
-    expect(isOngoing(ongoing, NOW)).toBe(true);
-    expect(isOngoing(future, NOW)).toBe(false);
-    expect(pickNextEvent([past, future], NOW)).toBe(future);
-  });
-
-  it('yayında olmayan etkinlik seçilmez; hiçbiri yoksa undefined', () => {
-    expect(pickNextEvent([card(24, { status: 'cancelled' })], NOW)).toBeUndefined();
-    expect(pickNextEvent([], NOW)).toBeUndefined();
+describe('isOngoing', () => {
+  it('başladı ve bitmedi', () => {
+    expect(isOngoing(next, NOW)).toBe(false);
+    expect(isOngoing(next, new Date('2026-12-21T16:00:00Z'))).toBe(true);
+    expect(isOngoing(next, new Date('2026-12-21T17:00:00Z'))).toBe(false);
   });
 });
 
 describe('loadNextEvent', () => {
   beforeEach(() => fetchMine.mockReset());
 
-  it('dönem dışındaki yaklaşan etkinliği ikinci sayfada bulur; onaylı kayıt getEvent’ten', async () => {
-    const future = card(24 * 40);
-    fetchMine
-      .mockResolvedValueOnce({ items: [card(-200), card(-100)], next_cursor: 'c2' })
-      .mockResolvedValueOnce({ items: [future] })
-      .mockResolvedValueOnce({ confirmed_count: 12 });
-    expect(await loadNextEvent(ORG, NOW)).toEqual({
+  it('etkinlik ve sayı özetten; kontenjan, saat dilimi ve kapı getEvent’ten; liste okunmaz', async () => {
+    fetchMine.mockResolvedValueOnce(details());
+    expect(await loadNextEvent(summary(), NOW)).toEqual({
       state: 'found',
-      event: future,
-      confirmed: 12,
-      door: false,
+      event: next,
+      details: {
+        timeZone: 'Europe/Berlin',
+        requiresRegistration: true,
+        capacity: 40,
+        door: false,
+      },
     });
-    const urls = fetchMine.mock.calls.map((c) => new URL(String(c[0]), 'http://x'));
-    expect(urls[0]!.pathname).toBe(`/api/v1/orgs/${ORG}/events`);
-    expect(urls[0]!.searchParams.getAll('status')).toEqual(['published']);
-    expect(urls[0]!.searchParams.get('sort')).toBe('starts_at');
-    expect(urls[0]!.searchParams.get('limit')).toBe('100');
-    expect(urls[1]!.searchParams.get('cursor')).toBe('c2');
-    expect(urls[2]!.pathname).toBe(`/api/v1/events/${future.event_id}`);
+    expect(fetchMine.mock.calls.map((c) => c[0])).toEqual([`/api/v1/events/${next.event_id}`]);
+
+    fetchMine.mockResolvedValueOnce(details());
+    expect(await loadNextEvent(summary(), new Date('2026-12-21T14:30:00Z'))).toMatchObject({
+      details: { door: true },
+    });
   });
 
-  it('yaklaşan yoksa "none"; liste okunamazsa null (yok denmez); sayı okunamazsa yalnız sayı düşer', async () => {
-    fetchMine.mockResolvedValueOnce({ items: [card(-5)] });
-    expect(await loadNextEvent(ORG, NOW)).toEqual({ state: 'none' });
-
-    fetchMine.mockRejectedValueOnce(new ApiError(503, null));
-    expect(await loadNextEvent(ORG, NOW)).toBeNull();
-
-    const future = card(3);
-    fetchMine
-      .mockResolvedValueOnce({ items: [future] })
-      .mockRejectedValueOnce(new ApiError(403, null));
-    expect(await loadNextEvent(ORG, NOW)).toEqual({ state: 'found', event: future });
+  it('özet sayıları verip etkinlik vermiyorsa yok; sayıları da vermiyorsa "yok" denmez', async () => {
+    expect(await loadNextEvent(summary({ next_event: undefined }), NOW)).toEqual({
+      state: 'none',
+    });
+    expect(
+      await loadNextEvent(summary({ next_event: undefined, metrics: undefined }), NOW),
+    ).toBeNull();
+    expect(fetchMine).not.toHaveBeenCalled();
   });
 
-  it('üç dolu sayfanın hepsi geçmişteyse "yok" denmez', async () => {
-    fetchMine.mockResolvedValue({ items: [card(-10)], next_cursor: 'more' });
-    expect(await loadNextEvent(ORG, NOW)).toBeNull();
-    expect(fetchMine).toHaveBeenCalledTimes(3);
-  });
-
-  it('Go dışı hata (ör. yönlendirme) yutulmaz', async () => {
+  it('ayrıntı okunamazsa etkinlik kalır; Go dışı hata yutulmaz', async () => {
+    fetchMine.mockRejectedValueOnce(new ApiError(403, null));
+    expect(await loadNextEvent(summary(), NOW)).toEqual({ state: 'found', event: next });
     const redirect = new Error('NEXT_REDIRECT');
     fetchMine.mockRejectedValueOnce(redirect);
-    await expect(loadNextEvent(ORG, NOW)).rejects.toBe(redirect);
+    await expect(loadNextEvent(summary(), NOW)).rejects.toBe(redirect);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type {
+  OldestWaitingDTO,
   AccountActionDTO,
   AdminUserDTO,
   CatalogServiceDTO,
@@ -187,6 +188,7 @@ describe('yönetim menüsü (ipucu; 07 §3.4)', () => {
 
   it('kuyruk sayacı: Go’nun saydıklarının toplamı, null sayılmaz, 0 gösterilmez, eşikte kırmızı', () => {
     const stats = {
+      oldest_waiting_at: {} as OldestWaitingDTO,
       org_reviews: 3,
       tax_id_reviews: 1,
       club_claims: null,

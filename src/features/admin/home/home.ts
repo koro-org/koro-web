@@ -1,7 +1,7 @@
 import { KIND_PARAM } from '@/features/admin/list';
-import { dayNumber, dayString, FROM_PARAM } from '@/features/audit/filters';
+import { dayNumber, dayString, FROM_PARAM, todayIn } from '@/features/audit/filters';
 import { NORTH_STAR } from '@/features/stats/format';
-import { type QueueHref, type QueueKey, queueRows } from '@/features/stats/queues';
+import { type QueueKey, type QueueRow, queueRows } from '@/features/stats/queues';
 import { hasRange, type StatsQuery } from '@/features/stats/range';
 import type {
   IngestSummaryDTO,
@@ -20,7 +20,7 @@ import { ADMIN_PATHS } from '@/lib/routes';
 // --- Bekleyen işler (BE-196 `getAdminQueues`; satırlar ve hedefler `queueRows`) ---
 
 /** Bekleyen iş satırı: BE-196 kuyrukları ve toplamanın onay kuyruğu (BE-231 `pending_review`). */
-export type PendingBox = { key: QueueKey | 'ingestQueue'; value: number; href: QueueHref };
+export type PendingBox = Omit<QueueRow, 'key'> & { key: QueueKey | 'ingestQueue' };
 
 /**
  * Bekleyen işler: sıfır olan satır gizlenir. `null`: hiçbir kuyruk sayılmamış. Boş dizi: sayılan kuyrukların
@@ -34,10 +34,23 @@ export function pendingBoxes(
 ): PendingBox[] | null {
   const rows: PendingBox[] = queues ? queueRows(queues, kvkkSecondApprovalOnly) : [];
   if (ingestPending !== null) {
-    rows.push({ key: 'ingestQueue', value: ingestPending, href: ADMIN_PATHS.importedEvents });
+    // Özet en eski kaydın zamanını vermez.
+    rows.push({
+      key: 'ingestQueue',
+      value: ingestPending,
+      href: ADMIN_PATHS.importedEvents,
+      oldest: null,
+    });
   }
   if (rows.length === 0) return null;
   return rows.filter((row) => row.value > 0);
+}
+
+/** En eski işin kaç gündür beklediği (Istanbul günleri; bugün geldiyse 0). Zaman yoksa ya da okunamıyorsa `null`. */
+export function waitingDays(oldest: string | null, today: string): number | null {
+  const at = oldest ? new Date(oldest) : null;
+  if (!at || Number.isNaN(at.getTime())) return null;
+  return Math.max(0, dayNumber(today)! - dayNumber(todayIn(at))!);
 }
 
 // --- Ölçümler (BE-164 `adminGetProductMetrics`) ---

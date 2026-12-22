@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api/http';
-import type { MetricDTO } from '@/lib/api/generated/model';
+import type { MetricDTO, QueueStats } from '@/lib/api/generated/model';
 
 import { isFiltered, keepKnown, PANEL_FILTERS, rangeSearch, statsFilters } from './filters';
 import { estimateView, labelOr, metricView } from './format';
@@ -278,7 +278,15 @@ describe('readStats', () => {
 });
 
 describe('kuyruk kartı (BE-196, WEB-086)', () => {
-  const none = {
+  const none: QueueStats = {
+    oldest_waiting_at: {
+      org_reviews: null,
+      tax_id_reviews: null,
+      club_claims: '2026-12-01T09:00:00Z',
+      content_reports: null,
+      kvkk_requests: null,
+      student_documents: null,
+    },
     org_reviews: null,
     club_claims: null,
     content_reports: null,
@@ -286,6 +294,13 @@ describe('kuyruk kartı (BE-196, WEB-086)', () => {
     student_documents: null,
     tax_id_reviews: null,
   };
+
+  it('en eski bekleyenin zamanı satırla gelir; alanı vermeyen eski sunucuda yok (BE-293)', () => {
+    const rows = queueRows({ ...none, org_reviews: 1, club_claims: 2 }, false);
+    expect(rows.map((r) => r.oldest)).toEqual([null, '2026-12-01T09:00:00Z']);
+    const { oldest_waiting_at: _o, ...old } = { ...none, club_claims: 2 };
+    expect(queueRows(old as QueueStats, false).map((r) => r.oldest)).toEqual([null]);
+  });
 
   it('null satır düşer, 0 kalır; sıra ve hedefler sabit', () => {
     const rows = queueRows({ ...none, content_reports: 0, org_reviews: 3 }, false);

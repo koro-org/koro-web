@@ -75,9 +75,14 @@ function seedFor(text: string): number {
   return Math.abs(hash);
 }
 
+/** Grafiği çizen zaman serileri kısaltılmaz (WEB-202): dört nokta çizgiyi ve boş haftaları göstermez. */
+const SERIES = ['days', 'monthly', 'active_students_weekly'];
+
 /** Rastgele değerlerin arayüzü çökertmemesi için alan adına göre düzeltme (sözleşme biçimi korunur). */
 export function sanitize(value: unknown, key = ''): unknown {
-  if (Array.isArray(value)) return value.slice(0, 4).map((v) => sanitize(v, key));
+  if (Array.isArray(value)) {
+    return (SERIES.includes(key) ? value : value.slice(0, 4)).map((v) => sanitize(v, key));
+  }
   if (value && typeof value === 'object') {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, sanitize(v, k)]));
   }
