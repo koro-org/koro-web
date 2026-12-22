@@ -28,6 +28,7 @@ import { useEnumLabel } from '../../components/use-enum-label';
 import { explainInterested } from '../interested';
 import { ModerateOrgForm, ModeratePostForm } from './moderation-forms';
 import { PostMediaList } from './post-media';
+import { ReportedInquiry } from './reported-inquiry';
 import { ReportedMessages } from './reported-messages';
 import { ReportedOrgProfile } from './reported-org';
 import { ReportedPostContent } from './reported-post';
@@ -43,6 +44,8 @@ import { ReportedPostContent } from './reported-post';
  * (`ReportedMessages`). Gönderi/org moderasyon formları yoktur (tedbir başka ekranda: şirket ya da kullanıcı askıya
  * alma); "işlem yapıldı" alınan tedbiri yazan bir sonuç notu ister (Go 422).
  *
+ * **Talep mesajı** (BE-292, `target_type=club_inquiry_message`): aynı kurallar, kopya `ReportedInquiry`'de; kişi adı yok.
+ *
  * Şikâyetin tarafı olan moderatöre Go her hedefte 403 verir (BE-183 mesaj, BE-194 gönderi/org): sayfa, karar formu ve mesaj kopyası bunu "başka bir moderatör
  * ele almalı" diye söyler (`explainInterested`). Çözülmüş mesaj şikâyetinin kopyasını yalnız platform yöneticisi okur.
  *
@@ -53,6 +56,9 @@ import { ReportedPostContent } from './reported-post';
  */
 const R = AdminResolveReportBody.shape;
 const OPEN = ['open', 'in_review'];
+/** Mesaj şikâyeti (öğrenci konuşması ya da kurumlar arası talep): hedef özeti yok, kopya gerekçeyle okunur. */
+const isMessage = (r: AdminReportDTO) =>
+  r.target_type === 'message' || r.target_type === 'club_inquiry_message';
 
 export function ReportDetail({
   report: r,
@@ -84,7 +90,6 @@ export function ReportDetail({
   };
   const open = OPEN.includes(r.status);
   const target = r.target;
-  const message = r.target_type === 'message';
   return (
     <>
       <p role="status" className="text-sm font-medium text-success">
@@ -167,9 +172,13 @@ export function ReportDetail({
           {r.target_type === 'org' ? <ReportedOrgProfile org={target.org} /> : null}
         </SectionCard>
       ) : null}
-      {message ? (
+      {isMessage(r) ? (
         open || canReadResolvedMessages ? (
-          <ReportedMessages reportId={r.report_id} me={me} canReadUsers={canReadUsers} />
+          r.target_type === 'message' ? (
+            <ReportedMessages reportId={r.report_id} me={me} canReadUsers={canReadUsers} />
+          ) : (
+            <ReportedInquiry reportId={r.report_id} />
+          )
         ) : (
           <Notice variant="info">{t('messagesAdminOnly')}</Notice>
         )
@@ -270,7 +279,7 @@ function ResolveForm({
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
   const statuses = R.status.options.filter((s) => s !== 'in_review' || r.status === 'open');
-  const message = r.target_type === 'message';
+  const message = isMessage(r);
   const schema = useMemo(
     () => (message ? messageResolveSchema(r.resolution_note) : resolveSchema),
     [message, r.resolution_note],

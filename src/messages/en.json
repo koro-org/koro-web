@@ -3770,7 +3770,8 @@
       "inquiry_daily_limit": "Your company has used its 20 requests for today. You can send more after midnight.",
       "inquiry_host_unmanaged": "Nobody runs this organization on Koro right now, so nobody would read your request. You can reach them through their public links.",
       "inquiry_event_not_open": "This event is no longer published, so you can’t send a request about it. Choose another event in the calendar.",
-      "inquiry_awaiting_reply": "You can write at most 3 messages until they answer. Wait for their reply."
+      "inquiry_awaiting_reply": "You can write at most 3 messages until they answer. Wait for their reply.",
+      "inquiry_not_taken": "This organization isn’t taking this request right now. After a request that wasn’t a fit, you need to wait a while."
     },
     "notify": {
       "notification_not_found": "Notification not found.",
@@ -4646,6 +4647,7 @@
       "other": "Something else"
     },
     "statuses": {
+      "ended": "Ended",
       "company": {
         "sent": "Sent",
         "seen": "Seen",
@@ -4662,6 +4664,33 @@
         "withdrawn": "Withdrawn",
         "expired": "Expired"
       }
+    },
+    "filter": {
+      "label": "Filter by status",
+      "all": "All",
+      "open": "Open",
+      "waiting": "Awaiting an answer",
+      "closed": "Closed",
+      "empty": "No requests with this status."
+    },
+    "badge": {
+      "company": "{count, plural, one {# request has} other {# requests have}} new messages",
+      "host": "{count, plural, one {# request is} other {# requests are}} waiting for you"
+    },
+    "blocks": {
+      "title": "Companies you don’t take requests from",
+      "intro": "These companies can’t send you requests. Requests that were closed don’t come back when you allow them again.",
+      "since": "Since {date}",
+      "empty": "You take requests from every company.",
+      "emptyBody": "If you don’t want requests from a company, open its request and turn them off in the menu."
+    },
+    "report": {
+      "title": "Report",
+      "what": "What are you reporting?",
+      "whole": "The request itself",
+      "wholeHint": "Its subject and the company’s last message",
+      "form": "Your report",
+      "note": "The other side isn’t told. The request’s subject, the message you report and at most 5 messages before it are sent to the Koro moderation team."
     },
     "list": {
       "title": "Requests",
@@ -4687,7 +4716,11 @@
         "accepted": "{name} is interested. You can write to each other here.",
         "declined": "{name} turned this request down and the conversation is closed.",
         "withdrawn": "This request was withdrawn and the conversation is closed. You can send a new request.",
-        "expired": "The request closed because there was no answer within 30 days. You can send a new request."
+        "expired": "The request closed because there was no answer within 30 days. You can send a new request.",
+        "ended": {
+          "company": "Your company ended this conversation. No one can write here any more; you can send a new request if you like.",
+          "host": "{name} ended this conversation. No one can write here any more."
+        }
       },
       "host": {
         "sent": "{name} is waiting for your answer. If you don’t answer by {date}, the request closes by itself.",
@@ -4695,10 +4728,25 @@
         "accepted": "This request was answered “We’re interested”. You can write to each other here.",
         "declined": "This request was answered “Not a fit” and the conversation is closed.",
         "withdrawn": "{name} withdrew the request and the conversation is closed.",
-        "expired": "The request closed because it wasn’t answered within 30 days."
+        "expired": "The request closed because it wasn’t answered within 30 days.",
+        "ended": {
+          "company": "{name} ended this conversation. No one can write here any more.",
+          "host": "Your organization ended this conversation. No one can write here any more."
+        }
       }
     },
     "thread": {
+      "menu": "Request actions",
+      "end": "End conversation",
+      "endTitle": "End this conversation?",
+      "endBody": "Neither side can write any more; earlier messages stay readable. {name} will see that your side ended it. You can’t undo this.",
+      "block": "Stop requests from this company",
+      "blockTitle": "Stop {name} from sending you requests?",
+      "blockBody": "The company can’t send you new requests. Its requests awaiting an answer are declined and your open conversations end; you can’t undo that. The company isn’t told. You can allow its requests again at any time.",
+      "blockConfirm": "Stop requests",
+      "blocked": "You don’t take requests from {name}.",
+      "unblock": "Allow requests again",
+      "unblocked": "{name} can send you requests again.",
       "messages": "Messages",
       "loadOlder": "Show older messages",
       "loadingOlder": "Loading…",
@@ -4748,6 +4796,7 @@
       "cancel": "Cancel"
     },
     "write": {
+      "answered": "Answered",
       "action": {
         "club": "Write to the club",
         "university": "Write to the university"
@@ -4947,7 +4996,8 @@
       "cart": "Cart",
       "importedEvents": "Event suggestions",
       "receivedInquiries": "Requests",
-      "receivedInquiry": "Request"
+      "receivedInquiry": "Request",
+      "inquiryBlocks": "Companies you don’t take requests from"
     },
     "forbidden": {
       "title": "You cannot access this page",
@@ -7772,7 +7822,8 @@
       "targets": {
         "post": "Post",
         "org": "Organization",
-        "message": "Conversation message"
+        "message": "Conversation message",
+        "club_inquiry_message": "Request message"
       },
       "audiences": {
         "public": "Public",
@@ -7905,7 +7956,7 @@
         "moderateOrg": "Review organization",
         "resolveTitle": "Resolve the report",
         "resolveIntro": "Take it into review first; if you acted (with the decision above) close it as \"actioned\", or dismiss the report. A resolved report does not change. You cannot decide on your own report.",
-        "resolveIntroMessage": "A message report has no post or organization decision: take the measure on its own screen (suspend the company or the user), then close it as \"actioned\" and write what you did in the note; dismiss it if nothing is needed. A resolved report cannot change. You cannot decide on your own report.",
+        "resolveIntroMessage": "A message report has no post or organization decision: take the measure on its own screen (suspend the organization or the user), then close it as \"actioned\" and write what you did in the note; dismiss it if nothing is needed. A resolved report cannot change. You cannot decide on your own report.",
         "resolveStatus": "Outcome",
         "assignToMe": "Assign to me",
         "resolutionNote": "Resolution note",
@@ -7924,6 +7975,20 @@
         "resolutionNoteHint": "Optional, at most 1000 characters.",
         "resolutionNoteHintMessage": "Required for \"actioned\": write the measure taken. At most 1000 characters.",
         "resolveSubmit": "Save"
+      },
+      "reportedInquiry": {
+        "title": "Reported request",
+        "intro": "You see only the copy taken when the report was filed: the subject, the reported message and at most 5 messages before it. The people who wrote are not named. Every read is recorded with its justification; the messages stay in this tab and are gone when you leave the page.",
+        "submit": "Show the request",
+        "reasonHint": "Required, 10–500 characters. The justification is recorded in the audit log; the two sides are not notified. Do not write another person's data.",
+        "gone": "This copy can’t be opened right now. It may have been removed, or requests between organizations may be turned off.",
+        "subject": "Subject",
+        "company": "Company",
+        "host": "Organization it wrote to",
+        "sides": {
+          "company": "Company",
+          "host": "Organization it wrote to"
+        }
       },
       "reportedMessages": {
         "title": "Reported messages",

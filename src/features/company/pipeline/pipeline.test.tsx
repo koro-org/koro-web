@@ -536,7 +536,8 @@ describe('izleme kaydında kulüple yazışma (WEB-189)', () => {
     expect(
       await within(card).findByRole('button', { name: tr.clubInquiries.write.action.club }),
     ).toBeTruthy();
-    expect(asked[0]).toContain(`event_id=${item.event!.event_id}`);
+    // Talep kaydın kendi verisindedir: ayrıca okunmaz (WEB-203).
+    expect(asked).toEqual([]);
     const list = screen.getByRole('list', { name: T.timeline.title });
     expect(
       within(list)
@@ -548,6 +549,32 @@ describe('izleme kaydında kulüple yazışma (WEB-189)', () => {
     renderWith(pipelineItem(1, { event: { ...item.event!, status: 'cancelled' } }), 'ready');
     expect(await screen.findByText(tr.clubInquiries.write.access.event)).toBeTruthy();
     expect(screen.queryByRole('button', { name: tr.clubInquiries.write.action.club })).toBeNull();
+  });
+
+  it('"Yanıt geldi" rozeti kayıtta ve panoda; yanıtsız ya da talepsiz kayıtta yok (WEB-203)', () => {
+    const answered = { club_inquiry_id: INQUIRY, status: 'accepted', unread_count: 0 } as const;
+    const chip = tr.clubInquiries.write.answered;
+    const view = renderWith(pipelineItem(1, { inquiry: answered }), 'ready');
+    const card = screen.getByRole('region', { name: T.inquiry.title.club });
+    expect(within(card).getByText(chip)).toBeTruthy();
+    expect(within(card).getByText(tr.clubInquiries.statuses.company.accepted)).toBeTruthy();
+    view.unmount();
+
+    renderWithProviders(
+      <PipelineBoard
+        orgId={ORG}
+        today={TODAY}
+        items={[
+          pipelineItem(1, { inquiry: answered }),
+          pipelineItem(2, { inquiry: { ...answered, status: 'seen' } }),
+          pipelineItem(3, { inquiry: { ...answered, status: 'seen', unread_count: 1 } }),
+          pipelineItem(4),
+        ]}
+      />,
+    );
+    expect(
+      screen.getAllByText(chip).map((el) => el.closest('li')!.querySelector('h3')!.textContent),
+    ).toEqual(['Etkinlik 3', 'Etkinlik 1']);
   });
 });
 
@@ -577,7 +604,7 @@ describe('Excel’e aktar (WEB-188)', () => {
         return new HttpResponse('\uFEFFEtkinlik;Aşama\r\n', {
           headers: {
             'Content-Type': 'text/csv; charset=utf-8',
-            'Content-Disposition': 'attachment; filename="koro-takip-2026-12-21.csv"',
+            'Content-Disposition': 'attachment; filename="koro-izlenenler-2026-12-21.csv"',
           },
         });
       }),
@@ -587,7 +614,7 @@ describe('Excel’e aktar (WEB-188)', () => {
       <PipelineExport orgId={ORG} params={{ assignee: 'me', due: 'today', stage: ['won'] }} />,
     );
     await user.click(screen.getByRole('button', { name: T.export.action }));
-    await waitFor(() => expect(downloads.names).toEqual(['koro-takip-2026-12-21.csv']));
+    await waitFor(() => expect(downloads.names).toEqual(['koro-izlenenler-2026-12-21.csv']));
     expect(new URL(url).search).toBe('?assignee=me&due=today&stage=won');
     downloads.restore();
   });

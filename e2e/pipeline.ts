@@ -9,6 +9,8 @@ import type {
   PipelineTimelineEntryDTO,
 } from '@/lib/api/generated/model';
 
+import { inquiriesOpenIn, inquiryLink } from './inquiries';
+
 /**
  * İzleme kayıtları taklidi (WEB-187; BE-286 `…/pipeline/items…`): durumlu, bellek içi. Yalnız sabit şirketin kayıtları;
  * kayıt ETag'i `updated_at`'tir (PATCH `If-Match` ister: yoksa 428, eskiyse 412). Başta tek kayıt var ("Yapay Zekâ
@@ -43,8 +45,8 @@ export const SEED_EVENT = {
   event_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f01',
   title: 'Yapay Zekâ Paneli',
 };
-/** Taklidin dışa aktarma dosyasının adı (Go `koro-takip-YYYY-MM-DD.csv`). */
-export const EXPORT_FILE_NAME = 'koro-takip-2026-12-21.csv';
+/** Taklidin dışa aktarma dosyasının adı (Go `koro-izlenenler-YYYY-MM-DD.csv`). */
+export const EXPORT_FILE_NAME = 'koro-izlenenler-2026-12-21.csv';
 /** Yanıt olduğu gibi gitsin: `mock-api.ts` `sanitize` listeleri dört öğeye kısaltır. */
 export const RAW_HEADER = 'x-e2e-raw';
 
@@ -220,6 +222,11 @@ export function pipelineHandlers({
   );
 
   const etag = (item: PipelineItemDTO) => `"${item.updated_at}"`;
+  /** Kaydın talebi (WEB-203): Go yalnız yazışma açıkken verir; oturum değerini yalnız sunucunun istekleri taşır. */
+  const linked = (item: PipelineItemDTO, request: Request): PipelineItemDTO => {
+    const inquiry = inquiriesOpenIn(request) ? inquiryLink.of(item.event?.event_id) : undefined;
+    return inquiry ? { ...item, inquiry } : item;
+  };
   const json = (item: PipelineItemDTO, status = 200) =>
     HttpResponse.json(item, { status, headers: { ETag: etag(item) } });
   const notFound = () =>
@@ -316,7 +323,7 @@ export function pipelineHandlers({
         .sort((a, b) => b.last_activity_at.localeCompare(a.last_activity_at));
       return HttpResponse.json(
         {
-          items: list,
+          items: list.map((i) => linked(i, request)),
           ...(query.get('counts') === 'true' ? { counts_by_stage: counts } : {}),
         },
         full ? { headers: { [RAW_HEADER]: '1' } } : undefined,
@@ -378,9 +385,9 @@ export function pipelineHandlers({
       activity(id, 'note_deleted');
       return new HttpResponse(null, { status: 204 });
     }),
-    http.get(`${base}/:id`, ({ params }) => {
+    http.get(`${base}/:id`, ({ params, request }) => {
       const item = items.get(String(params.id)) ?? fullBoard.find((i) => i.item_id === params.id);
-      return item ? json(item) : notFound();
+      return item ? json(linked(item, request)) : notFound();
     }),
     http.patch(`${base}/:id`, async ({ params, request }) => {
       const full = fullBoard.find((i) => i.item_id === params.id);

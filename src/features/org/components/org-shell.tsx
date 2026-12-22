@@ -11,7 +11,7 @@ import { SignedInGates } from '@/features/auth/components/signed-in-shell';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { PendingMenuLoading } from '@/features/company/home/pending-menu';
 import { PendingSlot } from '@/features/company/home/pending-slot';
-import { inquiriesOpen } from '@/features/club-inquiries/server/status';
+import { inquiryMenu } from '@/features/club-inquiries/server/status';
 import { companyAdminHint } from '@/features/company/roles';
 import { publicMediaUrl } from '@/features/public/media';
 import { orgPath } from '@/features/public/paths';
@@ -33,7 +33,7 @@ const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
 /**
  * Kurum panelinin kabuğu (07 §3.3; WEB-096): yönetim paneliyle aynı `PanelShell`. Yan menünün tepesinde kurum
  * seçici (`OrgSwitcher`), menü türün tablosundan (`orgNav`: rol ipucu sekme düzeyinde, ticaret kapalıysa Sponsorluk
- * ve Finans yok; kurumlar arası yazışma kapalıysa Talepler ve Kulüpler sekmesi yok), altta Ayarlar ve kullanıcı
+ * ve Finans yok; kurumlar arası yazışma kapalıysa Talepler, Kulüpler sekmesi ve talep sayısı yok), altta Ayarlar ve kullanıcı
  * menüsü (ad, rol, Profil, Kişisel alan, Çıkış). Üst çubukta "Sayfanı gör"
  * (public sayfası olan türde) ve şirkette sepet. Kurumun durumu (askı, inceleme, vergi kimliği) tek bant
  * (`OrgStatusBand`). İçerik oturumlu kapıların içinde (`SignedInGates`). Site üst çubuğu yok (iki menü üst üste
@@ -42,24 +42,30 @@ const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
  * yalnız yöneticide. Kulüp yöneticisinde de bekleyenler var (WEB-197). Yetki kararı yok.
  */
 export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: ReactNode }) {
-  const [t, tNav, tRoles, tPanel, me, memberships, commerce, inquiries] = await Promise.all([
-    getTranslations('org.shell'),
-    getTranslations('org.nav'),
-    getTranslations('org.roles'),
-    getTranslations('panel'),
-    getCurrentUser(),
-    loadSwitcherMemberships(),
-    loadCommerceOpen(ctx),
-    inquiriesOpen(ctx),
-  ]);
+  const [t, tNav, tRoles, tPanel, tBadge, me, memberships, commerce, inquiries] = await Promise.all(
+    [
+      getTranslations('org.shell'),
+      getTranslations('org.nav'),
+      getTranslations('org.roles'),
+      getTranslations('panel'),
+      getTranslations('clubInquiries.badge'),
+      getCurrentUser(),
+      loadSwitcherMemberships(),
+      loadCommerceOpen(ctx),
+      inquiryMenu(ctx),
+    ],
+  );
   const visible = orgNav(ctx.kind, ctx.role, ctx.paths, {
     commerce,
-    inquiries,
+    inquiries: inquiries.open,
     platformAdmin: ctx.platformAdmin,
     suspended: ctx.org.status === 'suspended',
   });
   const navLabel = (entry: OrgNavItem, label: string) =>
     entry.suspended ? tNav('suspended', { label }) : label;
+  // Kurumlar arası taleplerin sayısı (WEB-203): kulüp ve üniversitede Talepler'de, şirkette Mesajlar'da.
+  const inquiryItem = ctx.kind === 'company' ? 'messages' : 'inquiries';
+  const attention = inquiries.attention;
   const item = (entry: OrgNavItem): PanelNavItem => ({
     key: entry.key,
     href: entry.href,
@@ -70,6 +76,14 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
     suspended: entry.suspended,
     ...(entry.suspended ? { title: tNav(`items.${entry.key}`) } : {}),
     icon: entry.icon,
+    ...(entry.key === inquiryItem && attention > 0
+      ? {
+          count: {
+            value: attention,
+            label: tBadge(ctx.kind === 'company' ? 'company' : 'host', { count: attention }),
+          },
+        }
+      : {}),
     ...(entry.exact ? { exact: true } : {}),
     ...(entry.tabs.length > 0
       ? {

@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { ikincilClassName } from '@/components/koro/panel/sayfa';
 import { LoadMore } from '@/components/load-more';
 import { createDataTableColumnHelper, DataTable } from '@/components/ui/data-table';
+import { AnswerChip } from '@/features/club-inquiries/components/answer-chip';
 import { Link } from '@/i18n/navigation';
 import { listPipelineItems } from '@/lib/api/generated/endpoints/pipeline/pipeline';
 import type { ListPipelineItemsParams, PipelineItemDTO } from '@/lib/api/generated/model';
@@ -65,6 +66,7 @@ export function PipelineList({
             {c.getValue()}
           </Link>
           <span className={ikincilClassName}>{hostLine(c.row.original)}</span>
+          <AnswerChip inquiry={c.row.original.inquiry} />
         </span>
       ),
     }),

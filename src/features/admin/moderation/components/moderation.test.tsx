@@ -9,7 +9,10 @@ import {
   getAdminModeratePostMockHandler,
   getAdminResolveReportMockHandler,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
-import { getAdminGetReportedMessagesMockHandler } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
+import {
+  getAdminGetReportedInquiryMockHandler,
+  getAdminGetReportedMessagesMockHandler,
+} from '@/lib/api/generated/endpoints/messaging/messaging.msw';
 import type {
   AdminReportDTO,
   ReportedMessagesDTO,
@@ -802,6 +805,97 @@ describe('ReportDetail — mesaj şikâyeti (BE-162b)', () => {
     // Sonuç sekmede kalır, form kalkar: yeniden okuma (denetimli, 30/saat) yok.
     expect(within(section).queryByRole('button', { name: 'Mesajları göster' })).toBeNull();
     expect(within(section).queryByRole('textbox')).toBeNull();
+  });
+
+  it('kurumlar arası talep (WEB-203): kopya gerekçeyle; iki kurum ve taraf var, kişi yok', async () => {
+    const reasons: (string | null)[] = [];
+    const org = (kind: 'company' | 'club', name: string) => ({
+      org_id: ORG,
+      kind,
+      name,
+      slug: 'x',
+    });
+    server.use(
+      getAdminGetReportedInquiryMockHandler(({ request }) => {
+        reasons.push(request.headers.get('X-Koro-Access-Reason'));
+        return {
+          report_id: REPORT,
+          club_inquiry_id: '0190a000-0000-7000-8000-0000000000c1',
+          reported_side: 'company',
+          company: org('company', 'Örnek Şirket'),
+          company_status: 'active',
+          host: org('club', 'Robotik Kulübü'),
+          subject: 'Sponsorluk teklifi',
+          taken_at: '2026-12-20T12:00:00Z',
+          messages: [
+            {
+              message_id: MSG,
+              sender_side: 'company',
+              reported: true,
+              text: 'Rahatsız edici mesaj',
+              sent_at: '2026-12-20T11:00:00Z',
+            },
+          ],
+        };
+      }),
+    );
+    renderWithProviders(
+      <ReportDetail
+        report={messageReport({ target_type: 'club_inquiry_message' })}
+        me={ME}
+        canSuspendOrg
+        canReadUsers
+      />,
+    );
+    const section = screen.getByRole('region', { name: 'Şikâyet edilen talep' });
+    const u = userEvent.setup();
+    expect(reasons).toEqual([]);
+    await u.type(
+      within(section).getByRole('textbox', { name: /Erişim gerekçesi/ }),
+      'Şikâyet incelemesi için gerekli',
+    );
+    await u.click(within(section).getByRole('button', { name: 'Talebi göster' }));
+    const [message] = await within(section).findAllByRole('listitem');
+    expect(reasons).toHaveLength(1);
+    expect(message!.textContent).toContain('Rahatsız edici mesaj');
+    expect(message!.textContent).toContain('Şirket');
+    expect(within(section).getByText('Sponsorluk teklifi')).toBeTruthy();
+    // Bağlantılar yalnız iki kuruma: kullanıcı hesabına giden yol yok.
+    expect(
+      within(section)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Örnek Şirket', 'Robotik Kulübü']);
+    // "İşlem yapıldı" mesaj şikâyetindeki gibi sonuç notu ister.
+    expect(screen.getByText(/Aldığın önlemi sonuç notuna yaz/)).toBeTruthy();
+  });
+
+  it('talep kopyası 404 (yazışma kapalı ya da kopya gitmiş): nedeni söyleyen metin (WEB-203)', async () => {
+    server.use(
+      http.get(`*/api/v1/admin/reports/${REPORT}/club-inquiry`, () =>
+        HttpResponse.json(
+          { type: 'urn:koro:problem:not_found', code: 'not_found', status: 404 },
+          { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    renderWithProviders(
+      <ReportDetail
+        report={messageReport({ target_type: 'club_inquiry_message' })}
+        me={ME}
+        canSuspendOrg
+        canReadUsers
+      />,
+    );
+    const u = userEvent.setup();
+    await u.type(
+      screen.getByRole('textbox', { name: /Erişim gerekçesi/ }),
+      'Şikâyet incelemesi için gerekli',
+    );
+    await u.click(screen.getByRole('button', { name: 'Talebi göster' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Bu talebin kopyası şu an açılamıyor.',
+    );
   });
 
   it('işlem yapıldı sonuç notu ister (istek yok); incelemede yazılmış not yeterli', async () => {

@@ -1,8 +1,13 @@
+import { type ReportFormValues, reportOutcome, reportReasonBody } from '@/features/feed/report';
 import {
+  endClubInquiry,
+  endReceivedClubInquiry,
   getReceivedClubInquiry,
   getSentClubInquiry,
   listReceivedClubInquiries,
   listSentClubInquiries,
+  reportClubInquiry,
+  reportReceivedClubInquiry,
   sendClubInquiryMessage,
   sendReceivedClubInquiryMessage,
 } from '@/lib/api/generated/endpoints/messaging/messaging';
@@ -11,7 +16,7 @@ import { okData } from '@/lib/api/http';
 import { NO_STORE } from '@/lib/download';
 import { orgPanelPaths, type PanelKind } from '@/lib/routes';
 
-import type { InquirySide } from './model';
+import type { InquiryGroup, InquirySide } from './model';
 
 /**
  * Talebin iki yüzeyi (BE-289): şirket `/orgs/{org_id}/club-inquiries…`, kulüp ve üniversite
@@ -30,7 +35,7 @@ export function inquiryApi(surface: InquirySurface) {
   const { orgId } = surface;
   const company = sideOf(surface) === 'company';
   return {
-    list: (page: Page) =>
+    list: (page: Page & { status_group?: InquiryGroup }) =>
       company
         ? listSentClubInquiries(orgId, page, NO_STORE)
         : listReceivedClubInquiries(orgId, page, NO_STORE),
@@ -47,8 +52,27 @@ export function inquiryApi(surface: InquirySurface) {
           ? sendClubInquiryMessage(orgId, id, body, options)
           : sendReceivedClubInquiryMessage(orgId, id, body, options)),
       ),
+    /** Süren yazışmayı bitirir; geri alınamaz, karşı tarafa bildirim gitmez. */
+    end: async (id: string) =>
+      okData(await (company ? endClubInquiry(orgId, id) : endReceivedClubInquiry(orgId, id))),
+    /** Karşı tarafın mesajını şikâyet eder; `messageId` yoksa talebin kendisini (Go: karşı tarafın son mesajı). */
+    report: async (
+      id: string,
+      messageId: string | undefined,
+      values: ReportFormValues,
+      options: (body: unknown) => Options,
+    ) => {
+      const body = { ...reportReasonBody(values), ...(messageId ? { message_id: messageId } : {}) };
+      return reportOutcome(
+        await (company
+          ? reportClubInquiry(orgId, id, body, options({ id, ...body }))
+          : reportReceivedClubInquiry(orgId, id, body, options({ id, ...body }))),
+      );
+    },
   };
 }
+
+export type InquiryApi = ReturnType<typeof inquiryApi>;
 
 /** Yüzeyin yolları: şirkette Mesajlar › Kulüpler, kulüp ve üniversitede Talepler. */
 export function inquiryPaths(surface: InquirySurface) {

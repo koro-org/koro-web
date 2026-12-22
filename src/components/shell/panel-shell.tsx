@@ -389,7 +389,14 @@ function NavLink({
               : 'bg-background text-muted-foreground',
           )}
         >
-          {item.count.value}
+          {item.count.label ? (
+            <>
+              <span aria-hidden="true">{item.count.value}</span>
+              <span className="sr-only"> {item.count.label}</span>
+            </>
+          ) : (
+            item.count.value
+          )}
         </span>
       ) : null}
     </Link>

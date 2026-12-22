@@ -6,7 +6,7 @@ import { digestOf } from '@/test/next-cache';
 const fetchMine = vi.hoisted(() => vi.fn());
 vi.mock('@/features/me/server/fetch', () => ({ fetchMine }));
 
-const { inquiriesOpen, requireInquiries } = await import('./status');
+const { inquiriesOpen, inquiryMenu, requireInquiries } = await import('./status');
 
 const ctx = { orgId: '0192f0a4-2222-7000-8000-000000000001', management: true };
 
@@ -37,6 +37,46 @@ describe('yazışma kapısı (WEB-189)', () => {
       expect(await inquiriesOpen(ctx)).toBe(false);
       expect(await digestOf(requireInquiries(ctx))).toMatch(/404/);
     }
+  });
+
+  it('menü sayısı (WEB-203): açıkken `attention_count`; kapalıyken sorulmaz', async () => {
+    fetchMine.mockImplementation(async (url: string) =>
+      url.endsWith('/club-inquiry-status')
+        ? { enabled: true }
+        : { unread_count: 2, waiting_count: 2, attention_count: 3 },
+    );
+    expect(await inquiryMenu(ctx)).toEqual({ open: true, attention: 3 });
+    expect(fetchMine).toHaveBeenLastCalledWith(`/api/v1/orgs/${ctx.orgId}/club-inquiry-counts`);
+
+    fetchMine.mockReset();
+    fetchMine.mockResolvedValue({ enabled: false });
+    expect(await inquiryMenu(ctx)).toEqual({ open: false, attention: 0 });
+    expect(fetchMine.mock.calls.map(([url]) => url)).toEqual([
+      `/api/v1/orgs/${ctx.orgId}/club-inquiry-status`,
+    ]);
+  });
+
+  it('sayı okunamazsa (arada kapanan özelliğin 404’ü dahil) rozet yok, menü durur (WEB-203)', async () => {
+    fetchMine.mockImplementation(async (url: string) => {
+      if (url.endsWith('/club-inquiry-status')) return { enabled: true };
+      throw new ApiError(404, { code: 'not_found', status: 404 });
+    });
+    expect(await inquiryMenu(ctx)).toEqual({ open: true, attention: 0 });
+  });
+
+  it('MFA eksik yöneticide hata menüyü düşürmez, sayı 0 (WEB-203, WEB-207)', async () => {
+    const mfa = new ApiError(403, { code: 'authz.mfa_required', status: 403 });
+    // Go iki ucu da aynı rol koşuluyla korur: özelliğin açık olduğu bilinmez, Talepler çizilmez, sayı sorulmaz.
+    fetchMine.mockRejectedValue(mfa);
+    await expect(inquiryMenu(ctx)).resolves.toEqual({ open: false, attention: 0 });
+    expect(fetchMine).toHaveBeenCalledTimes(1);
+
+    // Doğrulama yalnız sayı okunurken düşmüşse Talepler durur, sayısı olmaz.
+    fetchMine.mockImplementation(async (url: string) => {
+      if (url.endsWith('/club-inquiry-status')) return { enabled: true };
+      throw mfa;
+    });
+    await expect(inquiryMenu(ctx)).resolves.toEqual({ open: true, attention: 0 });
   });
 
   it('yönetim menüsü görünmeyen üyede sorulmaz', async () => {

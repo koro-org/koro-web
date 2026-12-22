@@ -16,6 +16,7 @@ import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
 import { LoadMore } from '@/components/load-more';
 import { FieldError } from '@/components/ui/field';
 import { buttonVariants } from '@/components/ui/button';
+import { AnswerChip } from '@/features/club-inquiries/components/answer-chip';
 import { WriteToHost } from '@/features/club-inquiries/components/write-to-host';
 import { type InquiryAccess, isInquiryHost } from '@/features/club-inquiries/model';
 import { EVENT_CATEGORIES } from '@/features/events/filters';
@@ -282,7 +283,7 @@ function EventCard({ orgId, item }: { orgId: string; item: PipelineItemDTO }) {
 
 /**
  * Kulüple yazışma (WEB-189): kaydın etkinliği (etkinliksiz kayıtta kurum) için gönderilen talebin durumu ya da "Kulübe
- * yaz". Yayında olmayan etkinlik hakkında yeni talep açılamaz (Go 422): yalnız var olan talep ve nedeni gösterilir.
+ * yaz"; yanıt geldiyse başlıkta rozeti. Talep kaydın kendi verisindedir, ayrıca okunmaz (WEB-203). Yayında olmayan etkinlik hakkında yeni talep açılamaz (Go 422): yalnız var olan talep ve nedeni gösterilir.
  */
 function InquiryCard({
   orgId,
@@ -305,12 +306,16 @@ function InquiryCard({
       aria-labelledby="takip-yazisma"
       className={cn(panelKartClassName, 'flex flex-col gap-3')}
     >
-      <BolumBasligi id="takip-yazisma">{t(`title.${host.kind}`)}</BolumBasligi>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <BolumBasligi id="takip-yazisma">{t(`title.${host.kind}`)}</BolumBasligi>
+        <AnswerChip inquiry={item.inquiry} />
+      </div>
       <WriteToHost
         orgId={orgId}
         host={{ kind: host.kind, managed: host.claimed !== false }}
         target={event?.event_id ? { event_id: event.event_id } : { host_org_id: host.org_id }}
         access={eventClosed ? 'event' : access}
+        known={item.inquiry ?? null}
         onSent={onSent}
       />
     </section>

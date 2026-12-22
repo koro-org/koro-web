@@ -6,6 +6,7 @@ import { Amblem } from '@/components/koro/kulup-karti';
 import { ikincilClassName } from '@/components/koro/panel/sayfa';
 import { LoadMore } from '@/components/load-more';
 import { displayText, shortDay } from '@/features/conversations/model';
+import { STATUS_PARAM } from '@/features/org/list';
 import { publicMediaUrl } from '@/features/public/media';
 import { Link } from '@/i18n/navigation';
 import { type CursorPage, useCursorPages } from '@/lib/api/cursor-pages';
@@ -13,7 +14,7 @@ import type { ClubInquiryDTO } from '@/lib/api/generated/model';
 import { cn } from '@/lib/utils';
 
 import { inquiryApi, inquiryPaths, type InquirySurface, sideOf } from '../api';
-import { counterpart, INQUIRY_PAGE_SIZE } from '../model';
+import { counterpart, INQUIRY_PAGE_SIZE, type InquiryGroup } from '../model';
 import { InquiryChip } from './inquiry-chip';
 
 /**
@@ -25,11 +26,14 @@ export function InquiryList({
   surface,
   first,
   activeId,
+  group,
   mediaOrigin,
 }: {
   surface: InquirySurface;
   first: CursorPage<ClubInquiryDTO>;
   activeId?: string;
+  /** Seçili süzgeç: devam sayfaları ve açılan talep de onu korur. */
+  group?: InquiryGroup;
   mediaOrigin?: string;
 }) {
   const t = useTranslations('clubInquiries');
@@ -37,7 +41,11 @@ export function InquiryList({
   const side = sideOf(surface);
   const paths = inquiryPaths(surface);
   const pages = useCursorPages(first, (cursor) =>
-    inquiryApi(surface).list({ limit: INQUIRY_PAGE_SIZE, cursor }),
+    inquiryApi(surface).list({
+      limit: INQUIRY_PAGE_SIZE,
+      cursor,
+      ...(group ? { status_group: group } : {}),
+    }),
   );
   return (
     <>
@@ -48,7 +56,10 @@ export function InquiryList({
           return (
             <li key={inquiry.club_inquiry_id}>
               <Link
-                href={paths.inquiry(inquiry.club_inquiry_id)}
+                href={{
+                  pathname: paths.inquiry(inquiry.club_inquiry_id),
+                  query: group ? { [STATUS_PARAM]: group } : {},
+                }}
                 // Talebi okumak onu "görüldü" ve okunmuş yapar (Go): bağlantı önden yüklenmez.
                 prefetch={false}
                 aria-current={active ? 'true' : undefined}
@@ -88,7 +99,7 @@ export function InquiryList({
                     ) : null}
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-2">
-                    <InquiryChip status={inquiry.status} side={side} />
+                    <InquiryChip inquiry={inquiry} side={side} />
                     {inquiry.unread_count > 0 && !active ? (
                       <span className="inline-block min-w-4.5 rounded-full bg-primary px-1.5 text-center text-[11px] leading-4.5 font-bold text-primary-foreground tabular-nums">
                         {inquiry.unread_count}

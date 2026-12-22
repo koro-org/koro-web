@@ -52,7 +52,13 @@ const NAV: PanelNav = {
             { key: 'reports', href: '/admin/moderasyon/sikayetler', label: 'Şikâyetler' },
           ],
         },
-        { key: 'offerings', href: '/admin/katalog/teklifler', label: 'Teklifler', icon: 'tags' },
+        {
+          key: 'offerings',
+          href: '/admin/katalog/teklifler',
+          label: 'Teklifler',
+          icon: 'tags',
+          count: { value: 3, label: '3 teklif seni bekliyor' },
+        },
       ],
     },
   ],
@@ -102,9 +108,12 @@ describe('PanelShell', () => {
     const moderation = within(menu).getByRole('link', { name: /Moderasyon/ });
     expect(moderation.getAttribute('aria-current')).toBe('true');
     expect(moderation.textContent).toContain('24');
-    expect(within(menu).getByRole('link', { name: 'Teklifler' }).hasAttribute('aria-current')).toBe(
-      false,
-    );
+    // Etiketli sayaç yalnız etiketiyle okunur.
+    expect(
+      within(menu)
+        .getByRole('link', { name: /^Teklifler ?3 teklif seni bekliyor$/ })
+        .hasAttribute('aria-current'),
+    ).toBe(false);
     expect(within(menu).getByRole('link', { name: 'Ayarlar' })).toBeTruthy();
   });
 
@@ -512,7 +521,7 @@ describe('PanelShell', () => {
     renderWithProviders(ui());
     await user.click(screen.getByRole('button', { name: 'Menü' }));
     const sheet = await screen.findByRole('dialog', { name: 'Menü' });
-    const link = within(sheet).getByRole('link', { name: 'Teklifler' });
+    const link = within(sheet).getByRole('link', { name: /^Teklifler/ });
     await user.click(link);
     expect(screen.queryByRole('dialog')).toBeNull();
   });

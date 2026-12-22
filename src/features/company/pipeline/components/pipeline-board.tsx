@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { NativeSelect } from '@/components/ui/native-select';
+import { AnswerChip } from '@/features/club-inquiries/components/answer-chip';
 import { Link } from '@/i18n/navigation';
 import { useApiAction } from '@/lib/actions/use-api-action';
 import { etagOf, ifMatchHeaders, isPreconditionFailed } from '@/lib/api/etag';
@@ -475,6 +476,7 @@ function BoardCard({
           </span>
         </p>
       ) : null}
+      <AnswerChip inquiry={item.inquiry} />
       <div className="relative z-10 flex justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

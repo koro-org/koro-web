@@ -1,4 +1,4 @@
-import { renderInquiries } from '@/features/club-inquiries/server/pages';
+import { type InquirySearch, renderInquiries } from '@/features/club-inquiries/server/pages';
 import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
@@ -6,7 +6,7 @@ import { guardOrgPage } from '@/features/org/server/guard';
 export const generateMetadata = orgTitle('receivedInquiries');
 
 /** Talepler (WEB-189): şirketlerin kulübe yazdığı iş birliği talepleri (`listReceivedClubInquiries`). */
-export default async function Page({ params }: OrgRouteParams) {
+export default async function Page({ params, searchParams }: OrgRouteParams & InquirySearch) {
   const ctx = await openOrgPage(params, 'club');
-  return guardOrgPage(() => renderInquiries(ctx));
+  return guardOrgPage(() => renderInquiries(ctx, searchParams));
 }

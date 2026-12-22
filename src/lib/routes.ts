@@ -385,6 +385,8 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
     // Şirketlerden gelen iş birliği talepleri (kulüp ve üniversite; WEB-189).
     receivedInquiries,
     receivedInquiry: (inquiryId: string) => `${receivedInquiries}/${inquiryId}`,
+    // Talep alınmayan şirketler (WEB-203): statik `engellenenler` UUID'li `[talep]`'ten önce.
+    inquiryBlocks: `${receivedInquiries}/engellenenler`,
     ...commercePanelPaths(home),
     company: companyPanelPaths(home),
   };

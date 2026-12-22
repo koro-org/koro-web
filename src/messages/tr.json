@@ -3770,7 +3770,8 @@
       "inquiry_daily_limit": "Şirketin bugünkü 20 talep hakkı doldu. Gece yarısından sonra yeniden gönderebilirsin.",
       "inquiry_host_unmanaged": "Bu kuruluşu şu an Koro’da yöneten kimse yok, talebini okuyan olmaz. Herkese açık bağlantılarından ulaşabilirsin.",
       "inquiry_event_not_open": "Bu etkinlik artık yayında değil, hakkında talep gönderemezsin. Takvimden başka bir etkinlik seç.",
-      "inquiry_awaiting_reply": "Yanıt gelene kadar en çok 3 mesaj yazabilirsin. Karşı tarafın yanıtını bekle."
+      "inquiry_awaiting_reply": "Yanıt gelene kadar en çok 3 mesaj yazabilirsin. Karşı tarafın yanıtını bekle.",
+      "inquiry_not_taken": "Bu kurum şu anda bu talebi almıyor. Uygun bulunmayan bir talepten sonra bir süre beklemen gerekir."
     },
     "notify": {
       "notification_not_found": "Bildirim bulunamadı.",
@@ -4646,6 +4647,7 @@
       "other": "Başka bir konu"
     },
     "statuses": {
+      "ended": "Bitti",
       "company": {
         "sent": "Gönderildi",
         "seen": "Görüldü",
@@ -4662,6 +4664,33 @@
         "withdrawn": "Geri çekildi",
         "expired": "Süresi doldu"
       }
+    },
+    "filter": {
+      "label": "Duruma göre süz",
+      "all": "Tümü",
+      "open": "Açık",
+      "waiting": "Yanıt bekleyen",
+      "closed": "Kapalı",
+      "empty": "Bu durumda talep yok."
+    },
+    "badge": {
+      "company": "{count, plural, other {# talepte yeni mesaj var}}",
+      "host": "{count, plural, other {# talep seni bekliyor}}"
+    },
+    "blocks": {
+      "title": "Talep almadığın şirketler",
+      "intro": "Bu şirketler sana talep gönderemez. Yeniden açtığında kapanmış talepler geri gelmez.",
+      "since": "{date} gününden beri",
+      "empty": "Bütün şirketlerden talep alıyorsun.",
+      "emptyBody": "Bir şirketten talep almak istemezsen talebini açıp menüden kapatabilirsin."
+    },
+    "report": {
+      "title": "Şikâyet et",
+      "what": "Neyi şikâyet ediyorsun?",
+      "whole": "Talebin kendisi",
+      "wholeHint": "Konusu ve şirketin son mesajı",
+      "form": "Şikâyetin",
+      "note": "Karşı tarafa bildirilmez. Talebin konusu, şikâyet ettiğin mesaj ve öncesindeki en çok 5 mesaj Koro moderasyon ekibine iletilir."
     },
     "list": {
       "title": "Talepler",
@@ -4687,7 +4716,11 @@
         "accepted": "{name} ilgilendiğini bildirdi. Buradan yazışabilirsiniz.",
         "declined": "{name} bu talebi uygun bulmadı, yazışma kapandı.",
         "withdrawn": "Bu talep geri çekildi, yazışma kapandı. Yeni bir talep gönderebilirsin.",
-        "expired": "30 gün içinde yanıt gelmediği için talep kapandı. Yeni bir talep gönderebilirsin."
+        "expired": "30 gün içinde yanıt gelmediği için talep kapandı. Yeni bir talep gönderebilirsin.",
+        "ended": {
+          "company": "Yazışmayı şirketin bitirdi. Yeni mesaj yazılamaz; istersen yeni bir talep gönderebilirsin.",
+          "host": "{name} yazışmayı bitirdi. Yeni mesaj yazılamaz."
+        }
       },
       "host": {
         "sent": "{name} yanıtını bekliyor. {date} gününe kadar yanıtlamazsan talep kendiliğinden kapanır.",
@@ -4695,10 +4728,25 @@
         "accepted": "Bu talebe “İlgileniyoruz” yanıtı verildi. Buradan yazışabilirsiniz.",
         "declined": "Bu talebe “Uygun değil” yanıtı verildi, yazışma kapandı.",
         "withdrawn": "{name} talebini geri çekti, yazışma kapandı.",
-        "expired": "30 gün içinde yanıtlanmadığı için talep kapandı."
+        "expired": "30 gün içinde yanıtlanmadığı için talep kapandı.",
+        "ended": {
+          "company": "{name} yazışmayı bitirdi. Yeni mesaj yazılamaz.",
+          "host": "Yazışmayı kuruluşun bitirdi. Yeni mesaj yazılamaz."
+        }
       }
     },
     "thread": {
+      "menu": "Talep işlemleri",
+      "end": "Yazışmayı bitir",
+      "endTitle": "Yazışma bitirilsin mi?",
+      "endBody": "İki taraf da artık mesaj yazamaz, eski mesajlar okunur kalır. {name} yazışmayı senin tarafının bitirdiğini görür. Bunu geri alamazsın.",
+      "block": "Bu şirketin taleplerini kapat",
+      "blockTitle": "{name} artık talep gönderemesin mi?",
+      "blockBody": "Bu şirket sana yeni talep gönderemez. Yanıt bekleyen talepleri reddedilir, süren yazışmalarınız biter; bunları geri alamazsın. Şirkete bildirilmez. Talepleri istediğin zaman yeniden açabilirsin.",
+      "blockConfirm": "Taleplerini kapat",
+      "blocked": "{name} şirketinden talep almıyorsun.",
+      "unblock": "Yeniden talep al",
+      "unblocked": "{name} sana yeniden talep gönderebilir.",
       "messages": "Mesajlar",
       "loadOlder": "Daha eski mesajları göster",
       "loadingOlder": "Yükleniyor…",
@@ -4748,6 +4796,7 @@
       "cancel": "Vazgeç"
     },
     "write": {
+      "answered": "Yanıt geldi",
       "action": {
         "club": "Kulübe yaz",
         "university": "Üniversiteye yaz"
@@ -4947,7 +4996,8 @@
       "cart": "Sepet",
       "importedEvents": "Etkinlik önerileri",
       "receivedInquiries": "Talepler",
-      "receivedInquiry": "Talep"
+      "receivedInquiry": "Talep",
+      "inquiryBlocks": "Talep almadığın şirketler"
     },
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",
@@ -7772,7 +7822,8 @@
       "targets": {
         "post": "Gönderi",
         "org": "Kuruluş",
-        "message": "Konuşma mesajı"
+        "message": "Konuşma mesajı",
+        "club_inquiry_message": "Talep mesajı"
       },
       "audiences": {
         "public": "Herkese açık",
@@ -7905,7 +7956,7 @@
         "moderateOrg": "Kuruluş hakkında karar ver",
         "resolveTitle": "Şikâyeti sonuçlandır",
         "resolveIntro": "Önce şikâyeti incelemeye al. Yukarıda bir karar verdiysen “İşlem yapıldı” olarak kapat, işlem gerekmiyorsa reddet. Kapanan şikâyet değiştirilemez. Kendi şikâyetine karar veremezsin.",
-        "resolveIntroMessage": "Mesaj şikâyetinde gönderi ya da kuruluş kararı verilmez. Önce gereken önlemi ilgili ekranda al (şirketi ya da kullanıcıyı askıya alma). Sonra şikâyeti “İşlem yapıldı” olarak kapatıp ne yaptığını nota yaz. İşlem gerekmiyorsa reddet. Kapanan şikâyet değiştirilemez. Kendi şikâyetine karar veremezsin.",
+        "resolveIntroMessage": "Mesaj şikâyetinde gönderi ya da kuruluş kararı verilmez. Önce gereken önlemi ilgili ekranda al (kuruluşu ya da kullanıcıyı askıya alma). Sonra şikâyeti “İşlem yapıldı” olarak kapatıp ne yaptığını nota yaz. İşlem gerekmiyorsa reddet. Kapanan şikâyet değiştirilemez. Kendi şikâyetine karar veremezsin.",
         "resolveStatus": "Sonuç",
         "assignToMe": "Kendime ata",
         "resolutionNote": "Sonuç notu",
@@ -7924,6 +7975,20 @@
         "resolutionNoteHint": "İsteğe bağlı, en çok 1000 karakter.",
         "resolutionNoteHintMessage": "“İşlem yapıldı” için zorunlu: aldığın önlemi yaz. En çok 1000 karakter.",
         "resolveSubmit": "Kaydet"
+      },
+      "reportedInquiry": {
+        "title": "Şikâyet edilen talep",
+        "intro": "Talebin yalnız şikâyet anındaki kopyasını görürsün: konusu, şikâyet edilen mesaj ve öncesindeki en çok 5 mesaj. Yazan kişilerin adı yer almaz. Her açışın gerekçesiyle denetim kaydına girer. Mesajlar yalnız bu sekmede kalır, sayfadan çıkınca kaybolur.",
+        "submit": "Talebi göster",
+        "reasonHint": "Zorunlu, 10–500 karakter. Gerekçe denetim kaydına girer; taraflara bildirim gitmez. Başkasının kişisel bilgilerini yazma.",
+        "gone": "Bu talebin kopyası şu an açılamıyor. Kaldırılmış ya da yazışma özelliği kapatılmış olabilir.",
+        "subject": "Konu",
+        "company": "Şirket",
+        "host": "Yazdığı kuruluş",
+        "sides": {
+          "company": "Şirket",
+          "host": "Yazdığı kuruluş"
+        }
       },
       "reportedMessages": {
         "title": "Şikâyet edilen mesajlar",
