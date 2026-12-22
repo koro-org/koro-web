@@ -15,6 +15,7 @@ export function BaslikSatiri({
   children,
   sag,
   yardim,
+  cip,
   id,
   kucuk = false,
 }: {
@@ -22,13 +23,21 @@ export function BaslikSatiri({
   sag?: ReactNode;
   /** Başlığın hemen yanındaki simge (sayfa açıklaması). */
   yardim?: ReactNode;
+  /** Başlığın yanındaki çip (tür, durum); uzun başlıkta altına iner, başlığı daraltmaz (WEB-206). */
+  cip?: ReactNode;
   id?: string;
   /** Bölüm boyu (18/26): üstünde kaydın kendi başlığı var. */
   kucuk?: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <div className={cn('flex min-w-0 items-center gap-1', !kucuk && 'min-h-11 lg:min-h-9')}>
+      <div
+        className={cn(
+          'flex min-w-0 items-center gap-1',
+          cip && 'flex-wrap gap-x-3 gap-y-2',
+          !kucuk && 'min-h-11 lg:min-h-9',
+        )}
+      >
         <h1
           id={id}
           className={cn(
@@ -38,6 +47,7 @@ export function BaslikSatiri({
         >
           {children}
         </h1>
+        {cip}
         {yardim}
       </div>
       {sag ? <div className="flex flex-wrap items-center gap-3">{sag}</div> : null}

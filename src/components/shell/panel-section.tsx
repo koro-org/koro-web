@@ -77,6 +77,8 @@ export type PanelSectionHeadingProps = {
   sag?: ReactNode;
   /** Başlığın yanında duran küçük simge (sayfa açıklaması); her genişlikte başlık satırında. */
   yardim?: ReactNode;
+  /** Kaydın kendi başlığının yanındaki çip (`BaslikSatiri`). */
+  cip?: ReactNode;
   /** Ayrıntı sayfasında başlığın üstündeki dönüş bağlantısı ("Faturalara dön"). */
   geri?: { href: string; label: string };
   /** Kısa özet satırı: başlığın, sekmeli sayfada şeridin altında. */
@@ -167,6 +169,7 @@ function OwnHeading({
   children,
   sag,
   yardim,
+  cip,
   geri,
   ozet,
   id,
@@ -176,7 +179,7 @@ function OwnHeading({
   if (children === undefined || children === null) return null;
   if (boy === 'gizli') return <h1 className="sr-only">{children}</h1>;
   const heading = (
-    <BaslikSatiri id={id} sag={sag} yardim={yardim} kucuk={boy === 'kucuk'}>
+    <BaslikSatiri id={id} sag={sag} yardim={yardim} cip={cip} kucuk={boy === 'kucuk'}>
       <HeadingText focus={focus}>{children}</HeadingText>
     </BaslikSatiri>
   );

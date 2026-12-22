@@ -43,7 +43,7 @@ export async function ProfileTop({
       >
         {initials(name)}
       </span>
-      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 basis-full flex-col gap-0.5 min-[480px]:basis-56">
         <h1
           id="profil-ad"
           className="my-0 text-[28px] leading-[34px] font-bold tracking-[-0.02em] break-words"

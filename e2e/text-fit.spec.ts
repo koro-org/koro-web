@@ -48,27 +48,16 @@ const AUDIT_CODE = {
   text: /^(messaging|identity)\.[a-z_./]+$/,
   reason: 'WEB-204 B9: denetim kaydında ham işlem kodu; okunur ada çevrilince kalkar',
 };
-const EVENT_TITLE = { where: /^h1/, reason: 'WEB-206 ikinci commit (B2): etkinlik başlığı' };
 
 /**
- * Bilinen kusurlar: rota, metin ya da yer ve ticket'ıyla dar yazılır. Artık görülmeyen istisna testi kırar; düzeltme
+ * Bilinen kusurlar: rota, metin ve ticket'ıyla dar yazılır. Artık görülmeyen istisna testi kırar; düzeltme
  * kendi satırını siler.
  */
-const KNOWN: readonly { pattern: string; text?: RegExp; where?: RegExp; reason: string }[] = [
+const KNOWN: readonly { pattern: string; text: RegExp; reason: string }[] = [
   { pattern: '/kulup/[org]/denetim', ...AUDIT_CODE },
   { pattern: '/sirket/[org]/denetim', ...AUDIT_CODE },
   { pattern: '/universite/[org]/denetim', ...AUDIT_CODE },
   { pattern: '/ayarlar/guvenlik', ...AUDIT_CODE },
-  { pattern: '/etkinlikler/[slug]', ...EVENT_TITLE },
-  { pattern: '/etkinlikler/toplanan/[toplanan]', ...EVENT_TITLE },
-  { pattern: '/etkinliklerim/etkinlik/[slug]', ...EVENT_TITLE },
-  {
-    pattern: '/etkinlikler/[slug]',
-    text: /^Sürdürülebil\/irlik$/,
-    reason: 'WEB-206 ikinci commit (B3): düzenleyenin adı',
-  },
-  { pattern: '/profil', where: /^h1#profil-ad/, reason: 'WEB-206 ikinci commit (B4): soyad' },
-  { pattern: '/', text: /^Çana\/kkale$/, reason: 'WEB-206 ikinci commit (B5): şehir' },
 ];
 
 const ROUTES = listRoutes().filter((route) => !REDIRECTS.has(route.pattern));
@@ -92,6 +81,7 @@ async function openPage(page: Page, path: string) {
   const heading = (await page.locator('h1').first().textContent())?.trim();
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.errorPages.notFound.title);
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.errorPages.error.title);
+  await expect(page.locator('main[data-durum]'), `${path} durum ekranı`).toHaveCount(0);
   await page.evaluate(() => {
     for (const details of document.querySelectorAll('main details')) {
       (details as HTMLDetailsElement).open = true;
@@ -128,10 +118,7 @@ test.describe('metin sığar', () => {
         await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
         await settle(page);
         for (const issue of await page.evaluate(measureTextFit)) {
-          const match = known.find(
-            (entry) =>
-              (entry.text?.test(issue.text) ?? true) && (entry.where?.test(issue.where) ?? true),
-          );
+          const match = known.find((entry) => entry.text.test(issue.text));
           if (match) seen.add(match.reason);
           else issues.push({ width, ...issue });
         }

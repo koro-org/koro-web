@@ -286,7 +286,7 @@ export function EventDetails({
       ) : null}
       {club ? (
         <DetailSection id="event-organizer" title={tDetail('organizer')}>
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
             <Amblem
               name={club.org.name}
               seed={club.clubId}
@@ -326,7 +326,7 @@ export function EventDetails({
               ) : null}
             </div>
             {follow ? (
-              <div className="col-start-2 justify-self-start sm:col-start-3">{follow}</div>
+              <div className="col-start-2 justify-self-start lg:col-start-3">{follow}</div>
             ) : null}
           </div>
         </DetailSection>
