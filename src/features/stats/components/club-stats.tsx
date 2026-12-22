@@ -14,7 +14,9 @@ import {
   TableRow,
   TableRowHeader,
 } from '@/components/ui/table';
-import { attendanceOf, usedCheckin } from '@/features/club/home/model';
+import { todayIn } from '@/features/audit/filters';
+import { attendanceOf, CHART_MONTHS, usedCheckin } from '@/features/club/home/model';
+import { HassasKategoriNotu, UyelikCubuklari } from '@/features/club/home/sections';
 import { EVENT_PARAM, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import { Link } from '@/i18n/navigation';
@@ -25,8 +27,8 @@ import { Breakdown, StatsSection, statsText } from './parts';
 
 /**
  * Kulüp paneli istatistikleri (WEB-049; BE-163 `getClubStats`, kulüp yöneticisi + platform yöneticisi). Kulübün kendi
- * üye/kayıt sayıları tamdır (k ≥ 10 yok); ay ay katılım/ayrılış tablosu, etkinlik tablosu (yapılmamış etkinlikte oran
- * yok; girişte bilet okutulmadıysa oranın yerinde bu yazar, BE-291), sponsorluk siparişlerinin durum dağılımı (tutar
+ * üye/kayıt sayıları tamdır (k ≥ 10 yok); ay ay katılan üye grafiği (WEB-202; ayrılanlar tablosunda), etkinlik
+ * tablosu (yapılmamış etkinlikte oran yok; girişte bilet okutulmadıysa oranın yerinde bu yazar, BE-291), sponsorluk siparişlerinin durum dağılımı (tutar
  * yok). Etkinlik seçimi (WEB-085, BE-190 `event_id`, `eventId`) yalnız etkinlik kartını o etkinliğe daraltır (tarihten
  * bağımsız); üyeler ve sponsorluk dönemin sayılarıdır.
  */
@@ -47,15 +49,6 @@ export async function ClubStatsView({
   const m = stats.members;
   const e = stats.events;
   const attendance = attendanceOf(e);
-  // Go `YYYY-MM` verir; biçim dışı değer olduğu gibi gösterilir (geçersiz tarih sayfayı düşürmesin).
-  const month = (ym: string) =>
-    /^\d{4}-\d{2}$/.test(ym)
-      ? format.dateTime(new Date(`${ym}-15T12:00:00Z`), {
-          month: 'long',
-          year: 'numeric',
-          timeZone: 'Europe/Istanbul',
-        })
-      : ym;
   return (
     <>
       <StatsSection id="stats-members" title={t('club.members.title')}>
@@ -77,43 +70,13 @@ export async function ClubStatsView({
             value={format.number(m.net_growth, { signDisplay: 'exceptZero' })}
           />
         </StatGrid>
-        {m.monthly.length > 0 ? (
-          // Ay ay döküm isteyene açılır (WEB-177, `kulup-panel`): panelin ilk ekranını uzatmasın.
-          <details>
-            <summary className="cursor-pointer py-3 font-medium">
-              {t('club.members.monthlyToggle')}
-            </summary>
-            <Table>
-              <TableCaption>{t('club.members.monthly')}</TableCaption>
-              <TableHead>
-                <tr>
-                  <TableHeader scope="col">{t('club.members.month')}</TableHeader>
-                  <TableHeader scope="col" className="text-end">
-                    {t('club.members.joined')}
-                  </TableHeader>
-                  <TableHeader scope="col" className="text-end">
-                    {t('club.members.left')}
-                  </TableHeader>
-                </tr>
-              </TableHead>
-              <TableBody>
-                {m.monthly.map((row) => (
-                  <TableRow key={row.month}>
-                    <TableRowHeader>{month(row.month)}</TableRowHeader>
-                    <TableCell
-                      label={t('club.members.joined')}
-                      className="tabular-nums md:text-end"
-                    >
-                      {num(row.joined)}
-                    </TableCell>
-                    <TableCell label={t('club.members.left')} className="tabular-nums md:text-end">
-                      {num(row.left)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </details>
+        {m.monthly.length > 1 && m.joined_in_range + m.left_in_range > 0 ? (
+          <UyelikCubuklari
+            months={m.monthly}
+            thisMonth={todayIn(new Date()).slice(0, 7)}
+            yilli={m.monthly.length > CHART_MONTHS}
+            baslikGizli={false}
+          />
         ) : null}
       </StatsSection>
       <StatsSection id="stats-club-events" title={t('club.events.title')}>
@@ -214,6 +177,7 @@ export async function ClubStatsView({
             {eventId ? t('club.events.emptyFiltered') : t('club.events.empty')}
           </p>
         )}
+        <HassasKategoriNotu ctx={ctx} />
       </StatsSection>
       <StatsSection id="stats-sponsorship" title={t('club.sponsorship.title')}>
         <StatGrid>

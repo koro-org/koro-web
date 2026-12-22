@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { BosDurum } from '@/components/koro/bos-durum';
+import { CizgiGrafigi } from '@/components/koro/grafik/cizgi-grafigi';
 import { CubukListesi } from '@/components/koro/grafik/cubuk-listesi';
 import { GrafikTablosu } from '@/components/koro/grafik/grafik';
 import { IzGrafigi } from '@/components/koro/grafik/iz-grafigi';
@@ -16,8 +17,14 @@ import {
 import { Ikincil } from '@/components/koro/panel/panel-p2';
 import { baglantiClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
+import type { OrgContext } from '@/features/org/server/context';
 import { Link } from '@/i18n/navigation';
-import type { ClubStats, EventCardDTO, HomeMetricDTO } from '@/lib/api/generated/model';
+import type {
+  ClubStats,
+  HomeMetricDTO,
+  HomeNextEventDTO,
+  MonthDTO,
+} from '@/lib/api/generated/model';
 import type { OrgPanelPaths } from '@/lib/routes';
 
 import { isOngoing } from '../next-event';
@@ -28,12 +35,13 @@ import {
   type ClubMetricKey,
   clubNumbers,
   membershipChart,
+  type RegistrationChart,
 } from './model';
 
 /**
  * Kulüp ana sayfasının bölümleri (WEB-197; tasarım `kulup-yonetim-icgoruleri-2026-12-21` §2, §5.1): sıradaki etkinlik
- * satırı, "Son 30 gün" sayıları, iki grafik. Parçalar şirket ana sayfasıyla ortaktır (`panel/ozet.tsx`,
- * `grafik/iz-grafigi.tsx`). Kişi adı, kişiye göre sıralama ve kulüpler arası kıyas yoktur (§4).
+ * satırı, "Son 30 gün" sayıları, iki grafik (sıradaki etkinlik varsa Kayıtlar + Etkinliklere katılım, yoksa Etkinliklere
+ * katılım + Üyelik). Parçalar şirket ana sayfasıyla ortaktır (`panel/ozet.tsx`, `grafik/iz-grafigi.tsx`). Kişi adı, kişiye göre sıralama ve kulüpler arası kıyas yoktur (§4).
  */
 
 /** Sıradaki etkinlik: tek satır, sayfanın en üstünde. Dönemden bağımsızdır. */
@@ -67,7 +75,7 @@ export function SiradakiEtkinlik({
 }
 
 function SiradakiSatir({
-  next: { event, confirmed, door },
+  next: { event, details },
   paths,
   now,
 }: {
@@ -77,13 +85,16 @@ function SiradakiSatir({
 }) {
   const t = useTranslations('club.home.siradaki');
   const eventPaths = paths.event(event.event_id);
-  const kayit = !event.requires_registration
-    ? t('kayitsiz')
-    : confirmed === undefined
-      ? null
-      : event.capacity
-        ? t('kayitKontenjan', { count: confirmed, capacity: event.capacity })
-        : t('kayit', { count: confirmed });
+  const count = event.registered;
+  // Ayrıntı okunamadıysa etkinliğin kayıt alıp almadığı bilinmez: 0 yazılmaz, sayı varsa yazılır.
+  const kayitAliyor = details ? details.requiresRegistration : count > 0;
+  const kayit = kayitAliyor
+    ? details?.capacity
+      ? t('kayitKontenjan', { count, capacity: details.capacity })
+      : t('kayit', { count })
+    : details
+      ? t('kayitsiz')
+      : null;
   return (
     <>
       <p className="m-0 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -95,18 +106,18 @@ function SiradakiSatir({
         </Link>
         <span className="text-sm text-muted-foreground tabular-nums">
           {isOngoing(event, now) ? <>{t('suruyor')} · </> : null}
-          <EtkinlikZamani event={event} now={now} />
+          <EtkinlikZamani event={event} timeZone={details?.timeZone} now={now} />
           {kayit ? <> · {kayit}</> : null}
         </span>
       </p>
-      {event.requires_registration || door ? (
+      {kayitAliyor || details?.door ? (
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {event.requires_registration ? (
+          {kayitAliyor ? (
             <Link href={eventPaths.registrations} className={baglantiClassName}>
               {t('kayitlar')}
             </Link>
           ) : null}
-          {door ? (
+          {details?.door ? (
             <Link
               href={eventPaths.door}
               className={buttonVariants({ variant: 'outline', size: 'sm' })}
@@ -121,9 +132,16 @@ function SiradakiSatir({
 }
 
 /** "30 Aralık Çarşamba 18:00" (etkinliğin saat diliminde); başka yıldaysa yıl da yazar. */
-function EtkinlikZamani({ event, now }: { event: EventCardDTO; now: Date }) {
+function EtkinlikZamani({
+  event,
+  timeZone = 'Europe/Istanbul',
+  now,
+}: {
+  event: Pick<HomeNextEventDTO, 'starts_at'>;
+  timeZone?: string;
+  now: Date;
+}) {
   const format = useFormatter();
-  const timeZone = event.display_timezone;
   const start = new Date(event.starts_at);
   const year = (value: Date) => format.dateTime(value, { year: 'numeric', timeZone });
   return (
@@ -179,6 +197,114 @@ export function KulupSayilari({
       }))}
     />
   );
+}
+
+/**
+ * Koro ekibi kulübün üyesi değilse hassas kategorideki etkinlikleri hiçbir sayıda görmez (BE-295). Yanıt böyle bir
+ * etkinliğin olup olmadığını söylemez; cümle de bu yüzden her kulüpte aynıdır, koşula bağlanmaz.
+ */
+export function HassasKategoriNotu({ ctx }: { ctx: Pick<OrgContext, 'platformAdmin' | 'role'> }) {
+  const t = useTranslations('club.home');
+  return ctx.platformAdmin && !ctx.role ? <Ikincil>{t('hassasKategori')}</Ikincil> : null;
+}
+
+/**
+ * Sıradaki etkinliğin gün gün kaydı, önceki etkinlikle aynı "kalan gün"de (WEB-202). Kulübün kendi sayısıdır; kişi yok.
+ */
+export function KayitGrafigi({ chart, paths }: { chart: RegistrationChart; paths: OrgPanelPaths }) {
+  const t = useTranslations('club.home.kayitlar');
+  const format = useFormatter();
+  const { title, daysLeft, count, points, previous, span, drawn, table } = chart;
+  const n = (value: number) => format.number(value);
+  const cizgi = (list: RegistrationChart['points']) => [
+    list.map((point) => ({ x: span - point.daysLeft, y: point.count })),
+  ];
+  const karsilastirma = previous?.comparable ? previous : null;
+  const buEtkinlik = t('buEtkinlik');
+  const oncekiEtkinlik = t('oncekiEtkinlik');
+  return (
+    <GrafikKarti
+      id="kulup-kayitlar"
+      baslik={t('baslik', { title })}
+      href={paths.event(chart.eventId).registrations}
+      bag={t('git')}
+    >
+      <KartCumlesi>
+        {t.rich('simdi', { days: daysLeft, count, n: cumleSayisi })}
+        {karsilastirma ? (
+          <>
+            {' '}
+            {t.rich('onceki', {
+              title: karsilastirma.title,
+              days: daysLeft,
+              count: karsilastirma.count,
+              n: cumleSayisi,
+            })}
+          </>
+        ) : null}
+      </KartCumlesi>
+      {drawn ? (
+        <CizgiGrafigi
+          baslik={t('grafik')}
+          etiket={t(karsilastirma ? 'etiketOnceki' : 'etiket', {
+            days: daysLeft,
+            count,
+            previous: karsilastirma?.count ?? 0,
+          })}
+          enSag={span}
+          sayi={n}
+          uclar={[t('gunKala', { days: span }), t('etkinlikGunu')]}
+          dikey={{ x: span - daysLeft, ad: t('bugun') }}
+          seriler={[
+            {
+              anahtar: 'bu',
+              ad: buEtkinlik,
+              parcalar: cizgi(points),
+              isaret: { x: span - daysLeft, y: count, metin: n(count) },
+            },
+            ...(previous
+              ? [
+                  {
+                    anahtar: 'onceki',
+                    // Cümlede adı geçmiyorsa hangi etkinlik olduğu göstergede yazar.
+                    ad: karsilastirma ? oncekiEtkinlik : t('oncekiAdli', { title: previous.title }),
+                    parcalar: cizgi(previous.points),
+                    karsilastirma: true,
+                    isaret: karsilastirma
+                      ? {
+                          x: span - daysLeft,
+                          y: karsilastirma.count,
+                          metin: n(karsilastirma.count),
+                        }
+                      : undefined,
+                  },
+                ]
+              : []),
+          ]}
+          tablo={
+            <GrafikTablosu
+              baslik={t('grafik')}
+              sutunlar={[t('tablo.gun'), buEtkinlik, ...(previous ? [oncekiEtkinlik] : [])]}
+              satirlar={table.map((row) => ({
+                ad:
+                  row.daysLeft === daysLeft
+                    ? t('tablo.bugun', { days: daysLeft })
+                    : gun(row.daysLeft),
+                degerler: [
+                  row.count === null ? t('tablo.yok') : n(row.count),
+                  ...(row.previous === null ? [] : [n(row.previous)]),
+                ],
+              }))}
+            />
+          }
+        />
+      ) : null}
+    </GrafikKarti>
+  );
+
+  function gun(days: number) {
+    return days === 0 ? t('etkinlikGunu') : t('gunKala', { days });
+  }
 }
 
 /** Son biten etkinliklerde kayıt ve gelenler. Okutma kullanılmayan etkinlik %0 değil, "Girişte bilet okutulmadı". */
@@ -277,7 +403,47 @@ export function KatilimGrafigi({
   );
 }
 
-/** Son altı ayda katılanlar; ayrılanlar "Tablo olarak gör"de. */
+/** Aylara göre katılanlar; ayrılanlar "Tablo olarak gör"de. Ana sayfada son altı ay, Sonuçlar'da seçili dönem. */
+export function UyelikCubuklari({
+  months,
+  thisMonth,
+  yilli = false,
+  baslikGizli = true,
+}: {
+  months: readonly MonthDTO[];
+  /** İçinde olunan ay, `YYYY-MM` (Europe/Istanbul). */
+  thisMonth: string;
+  /** Ay adında yıl da yazsın mı (bir yıla yayılan dönem). */
+  yilli?: boolean;
+  /** Çevresinde grafiği adlandıran başlık yoksa `false`. */
+  baslikGizli?: boolean;
+}) {
+  const t = useTranslations('club.home.uyelik');
+  const format = useFormatter();
+  const ay = (month: string) =>
+    month === thisMonth
+      ? t('buAy')
+      : format.dateTime(new Date(`${month}-15T12:00:00Z`), {
+          month: 'long',
+          ...(yilli ? { year: 'numeric' } : {}),
+          timeZone: 'Europe/Istanbul',
+        });
+  return (
+    <CubukListesi
+      baslik={t('grafik')}
+      baslikGizli={baslikGizli}
+      tablo={{ ad: t('tablo.ay'), deger: t('tablo.katilan'), ek: [t('tablo.ayrilan')] }}
+      satirlar={months.map((month) => ({
+        anahtar: month.month,
+        ad: ay(month.month),
+        deger: tamSayi(month.joined),
+        ek: [format.number(month.left)],
+      }))}
+    />
+  );
+}
+
+/** Üyelik kartı: sıradaki etkinliğin kaydı çizilmiyorsa ana sayfanın ikinci grafiği. */
 export function UyelikGrafigi({
   stats,
   paths,
@@ -289,15 +455,7 @@ export function UyelikGrafigi({
   thisMonth: string;
 }) {
   const t = useTranslations('club.home.uyelik');
-  const format = useFormatter();
   const { months, joined, left, drawn } = membershipChart(stats.members.monthly);
-  const ay = (month: string) =>
-    month === thisMonth
-      ? t('buAy')
-      : format.dateTime(new Date(`${month}-15T12:00:00Z`), {
-          month: 'long',
-          timeZone: 'Europe/Istanbul',
-        });
   const bos = stats.members.active === 0 && joined === 0 && left === 0;
   return (
     <GrafikKarti id="kulup-uyelik" baslik={t('baslik')} href={paths.members} bag={t('git')}>
@@ -320,19 +478,7 @@ export function UyelikGrafigi({
           )}
         </KartCumlesi>
       )}
-      {drawn ? (
-        <CubukListesi
-          baslik={t('grafik')}
-          baslikGizli
-          tablo={{ ad: t('tablo.ay'), deger: t('tablo.katilan'), ek: [t('tablo.ayrilan')] }}
-          satirlar={months.map((month) => ({
-            anahtar: month.month,
-            ad: ay(month.month),
-            deger: tamSayi(month.joined),
-            ek: [format.number(month.left)],
-          }))}
-        />
-      ) : null}
+      {drawn ? <UyelikCubuklari months={months} thisMonth={thisMonth} /> : null}
     </GrafikKarti>
   );
 }

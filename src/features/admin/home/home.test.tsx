@@ -16,6 +16,7 @@ import type {
   PlatformStats,
   ProductMetricsDTO,
   QueueStats,
+  WeeklyCountDTO,
 } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/http';
 import { ADMIN_PATHS } from '@/lib/routes';
@@ -25,7 +26,7 @@ import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
 import type { PlatformRole } from '../roles';
-import { studentChart } from './charts';
+import { studentChart, weeklyChart, weekSegments } from './charts';
 import {
   activePreset,
   homeAlerts,
@@ -34,6 +35,7 @@ import {
   pendingBoxes,
   presetHref,
   requestIdOf,
+  waitingDays,
 } from './home';
 
 const { read, context } = vi.hoisted(() => ({ read: vi.fn(), context: vi.fn() }));
@@ -82,6 +84,14 @@ const NONE: QueueStats = {
   content_reports: null,
   kvkk_requests: null,
   student_documents: null,
+  oldest_waiting_at: {
+    org_reviews: null,
+    tax_id_reviews: null,
+    club_claims: null,
+    content_reports: null,
+    kvkk_requests: null,
+    student_documents: null,
+  },
 };
 
 const metric = (over: Partial<MetricDTO>): MetricDTO => ({
@@ -111,8 +121,9 @@ const engaged = (count: number | null) =>
     value: count,
     suppressed: count === null,
   });
-const platform = (accounts: number, upcoming = 22) =>
+const platform = (accounts: number, upcoming = 22, held?: number) =>
   ({
+    ...(held === undefined ? {} : { clubs: { active_in_range: held } }),
     users: { by_persona: accounts ? [{ key: 'student', count: accounts }] : [] },
     events: { upcoming },
   }) as unknown as PlatformStats;
@@ -215,6 +226,7 @@ describe('yönetim açılışı', () => {
     as_of: '2026-12-02T08:00:00Z',
     period: [engaged(from ? 96 : 318)],
     current: [students(), clubs()],
+    active_students_weekly: [],
   });
 
   it('son işlemler yok, denetim kaydı okunmaz; grafikler dönem seçiminden etkilenmez', async () => {
@@ -339,6 +351,7 @@ describe('genel bakış kararları (WEB-102)', () => {
         metric({ metric: 'engaged_verified_students' }),
       ],
       current: [metric({ metric: 'verified_clubs' })],
+      active_students_weekly: [],
     };
     const { period, current } = homeKpis(metrics);
     expect(period.map((m) => m.metric)).toEqual([
@@ -379,6 +392,7 @@ describe('genel bakış bölümleri (WEB-102)', () => {
   it('ilk iş ve eylemi tek bağlantıdır, sonraki işler de süzgecini korur', async () => {
     const { unmount } = renderWithProviders(
       <PendingWork
+        today={TODAY}
         initial={{ ...NONE, org_reviews: 3, tax_id_reviews: 0, club_claims: 1 }}
         kvkkSecondApprovalOnly={false}
       />,
@@ -397,7 +411,11 @@ describe('genel bakış bölümleri (WEB-102)', () => {
     expect(document.activeElement).toBe(links[1]);
     unmount();
     renderWithProviders(
-      <PendingWork initial={{ ...NONE, org_reviews: 0 }} kvkkSecondApprovalOnly={false} />,
+      <PendingWork
+        today={TODAY}
+        initial={{ ...NONE, org_reviews: 0 }}
+        kvkkSecondApprovalOnly={false}
+      />,
     );
     expect(screen.getByText(H.pending.none)).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
@@ -405,7 +423,7 @@ describe('genel bakış bölümleri (WEB-102)', () => {
 
   it('sayılmayan kuyruk için boş liste mesajı göstermez', () => {
     const { container } = renderWithProviders(
-      <PendingWork initial={NONE} kvkkSecondApprovalOnly={false} />,
+      <PendingWork today={TODAY} initial={NONE} kvkkSecondApprovalOnly={false} />,
     );
     expect(container.textContent).toBe('');
   });
@@ -413,6 +431,7 @@ describe('genel bakış bölümleri (WEB-102)', () => {
   it('İngilizcede tekil ve çoğul işlerin sayısı ve bağlantısı korunur', () => {
     renderWithProviders(
       <PendingWork
+        today={TODAY}
         initial={{ ...NONE, student_documents: 1, content_reports: 2 }}
         kvkkSecondApprovalOnly={false}
       />,
@@ -441,6 +460,7 @@ describe('genel bakış bölümleri (WEB-102)', () => {
             metric({ metric: 'event_attendance_rate', unit: 'ratio', value: 0.755 }),
           ],
           current: [metric({ metric: 'verified_active_students', value: 860 })],
+          active_students_weekly: [],
         }}
       />,
     );
@@ -510,7 +530,14 @@ describe('dört sayının altındaki cümleler (WEB-198)', () => {
     draw(
       <HomeKpis
         today={TODAY}
-        metrics={{ from: '2026-11-03', to: TODAY, as_of: '2026-12-02T08:00:00Z', period, current }}
+        metrics={{
+          from: '2026-11-03',
+          to: TODAY,
+          as_of: '2026-12-02T08:00:00Z',
+          period,
+          current,
+          active_students_weekly: [],
+        }}
       />,
     );
   const rate = (over: Partial<MetricDTO>) =>
@@ -564,12 +591,15 @@ describe('Öğrenciler ve Kulüpler (WEB-198)', () => {
     current: MetricDTO[],
     stats: PlatformStats | null,
     period30: MetricDTO[] | null = [engaged(318)],
+    weekly?: WeeklyCountDTO[],
   ) =>
     draw(
       <HomeCharts
         current={current}
         period30={{ ok: true, value: period30 }}
         stats={{ ok: true, value: stats }}
+        weekly={weekly}
+        today={TODAY}
       />,
     );
   const rowsOf = (region: HTMLElement) =>
@@ -692,5 +722,169 @@ describe('Öğrenciler ve Kulüpler (WEB-198)', () => {
     await charts([students(), clubs()], null);
     expect(rowsOf(screen.getByRole('region', { name: S.title }))).toHaveLength(3);
     expect(screen.queryByText(/yaklaşan/)).toBeNull();
+  });
+});
+
+describe('yönetim ana sayfası, ikinci dilim (WEB-202)', () => {
+  const W = H.charts.weekly;
+  /** 2 Aralık 2026 çarşamba: bu haftanın pazartesisi 30 Kasım, ilk hafta 14 Eylül. */
+  const week = (weekStart: string, count: number | null): WeeklyCountDTO => ({
+    week_start: weekStart,
+    day: weekStart,
+    count,
+    suppressed: count === null,
+  });
+  const WEEKLY = [
+    week('2026-09-21', null),
+    week('2026-09-28', 640),
+    week('2026-10-05', 710),
+    // 12–25 Ekim ölçülmedi.
+    week('2026-10-26', 820),
+    week('2026-11-02', 900),
+    week('2026-11-30', 1118),
+  ];
+  const draw12 = (weekly?: WeeklyCountDTO[], stats = platform(3120, 22, 17)) =>
+    draw(
+      <HomeCharts
+        current={[students(), clubs()]}
+        period30={{ ok: true, value: [engaged(318)] }}
+        stats={{ ok: true, value: stats }}
+        weekly={weekly}
+        today={TODAY}
+      />,
+    );
+
+  it('son 30 günde etkinlik yapan kulüp: üçüncü çubuk ve tanımı; Go vermezse ikisi de yok', async () => {
+    const C = H.charts.clubs;
+    const { unmount } = await draw12();
+    let card = screen.getByRole('region', { name: C.title });
+    expect(
+      within(card)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([`${C.rows.total}273`, `${C.rows.approved}41`, `${C.rows.held}17`]);
+    expect(within(card).getByText(C.scope)).toBeTruthy();
+    unmount();
+    await draw12(undefined, platform(3120));
+    card = screen.getByRole('region', { name: C.title });
+    expect(within(card).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(card).queryByText(C.scope)).toBeNull();
+  });
+
+  it('12 hafta takvime yerleşir: ölçülmeyen ve gizli hafta 0 değildir, çizgi orada kesilir', () => {
+    const chart = weeklyChart(WEEKLY, TODAY)!;
+    expect(chart.weeks.map((w) => w.weekStart).slice(0, 2)).toEqual(['2026-09-14', '2026-09-21']);
+    expect(chart.weeks.map((w) => (w.kind === 'count' ? w.count : w.kind))).toEqual([
+      'none',
+      'hidden',
+      640,
+      710,
+      'none',
+      'none',
+      820,
+      900,
+      'none',
+      'none',
+      'none',
+      1118,
+    ]);
+    expect(weekSegments(chart.weeks)).toEqual([
+      [
+        { x: 2, y: 640 },
+        { x: 3, y: 710 },
+      ],
+      [
+        { x: 6, y: 820 },
+        { x: 7, y: 900 },
+      ],
+      [{ x: 11, y: 1118 }],
+    ]);
+    expect(chart).toMatchObject({ now: 1118, first: { count: 640, weeksAgo: 9 } });
+    // Pazar da aynı haftadadır, pazartesi yeni haftadır.
+    expect(weeklyChart(WEEKLY, '2026-12-06')!.weeks.at(-1)!.weekStart).toBe('2026-11-30');
+    expect(weeklyChart(WEEKLY, '2026-12-07')!.weeks.at(-1)!.weekStart).toBe('2026-12-07');
+  });
+
+  it('cümle, çizgi, taralı hafta ve tablo aynı şeyi söyler', async () => {
+    const { container } = await draw12(WEEKLY);
+    const card = screen.getByRole('region', { name: W.title });
+    expect(card.textContent).toContain(
+      'Bu hafta 1.118 aktif öğrenci var. 9 hafta önce 640 öğrenci vardı.',
+    );
+    expect(within(card).getByRole('img').getAttribute('aria-label')).toBe(
+      'Çizgi grafik. Son 12 haftanın sayıları tabloda.',
+    );
+    expect(card.querySelectorAll('path[stroke-width="2"]')).toHaveLength(2);
+    expect(card.querySelectorAll('[data-esik-alti]')).toHaveLength(1);
+    expect(within(card).getByText(W.gaps)).toBeTruthy();
+    const rows = within(card).getAllByRole('row', { hidden: true }).slice(1);
+    expect(rows.map((row) => [...row.children].map((el) => el.textContent))).toEqual([
+      ['14 Eylül haftası', W.none],
+      ['21 Eylül haftası', '10’dan az'],
+      ['28 Eylül haftası', '640'],
+      ['5 Ekim haftası', '710'],
+      ['12 Ekim haftası', W.none],
+      ['19 Ekim haftası', W.none],
+      ['26 Ekim haftası', '820'],
+      ['2 Kasım haftası', '900'],
+      ['9 Kasım haftası', W.none],
+      ['16 Kasım haftası', W.none],
+      ['23 Kasım haftası', W.none],
+      ['Bu hafta', '1.118'],
+    ]);
+    expect(container.innerHTML).not.toContain('style=');
+  });
+
+  it('dörtten az ölçümde ya da çizilecek iki sayı yokken kart yok; bu hafta gizliyse cümle yok', async () => {
+    expect(weeklyChart(WEEKLY.slice(-3), TODAY)).toBeNull();
+    expect(weeklyChart(undefined, TODAY)).toBeNull();
+    const hidden = ['2026-11-09', '2026-11-16', '2026-11-23'].map((w) => week(w, null));
+    expect(weeklyChart([...hidden, week('2026-11-30', 12)], TODAY)).toBeNull();
+    await draw12([
+      week('2026-11-09', 14),
+      week('2026-11-16', 12),
+      ...hidden.slice(2),
+      week('2026-11-30', null),
+    ]);
+    const card = screen.getByRole('region', { name: W.title });
+    expect(card.textContent).not.toMatch(/Bu hafta \d|öğrenci var/);
+    expect(card.querySelectorAll('[data-esik-alti]')).toHaveLength(2);
+  });
+
+  it('en eskisi kaç gündür bekliyor: Istanbul günü; zaman yoksa cümle yok', () => {
+    expect(waitingDays('2026-11-26T09:00:00Z', TODAY)).toBe(6);
+    // 1 Aralık 21:30 UTC, Istanbul'da 2 Aralık.
+    expect(waitingDays('2026-12-01T21:30:00Z', TODAY)).toBe(0);
+    expect(waitingDays('2026-12-02T23:00:00Z', TODAY)).toBe(0);
+    expect(waitingDays(null, TODAY)).toBeNull();
+    expect(waitingDays('?', TODAY)).toBeNull();
+
+    renderWithProviders(
+      <PendingWork
+        today={TODAY}
+        initial={{
+          ...NONE,
+          org_reviews: 14,
+          club_claims: 1,
+          content_reports: 2,
+          student_documents: 3,
+          oldest_waiting_at: {
+            ...NONE.oldest_waiting_at,
+            org_reviews: '2026-11-26T09:00:00Z',
+            club_claims: '2026-11-29T09:00:00Z',
+            student_documents: '2026-12-02T06:00:00Z',
+          },
+        }}
+        kvkkSecondApprovalOnly={false}
+        ingestPending={4}
+      />,
+    );
+    const texts = screen.getAllByRole('link').map((a) => a.textContent);
+    expect(texts[0]).toContain('14 kuruluş başvurusu inceleme bekliyorEn eskisi 6 gündür bekliyor');
+    expect(texts[1]).toContain('inceleme bekliyor3 gündür bekliyor');
+    // Sayı var ama zaman yok (şikâyetin tarafı olan okur): yalnız sayı.
+    expect(texts[2]).toContain('2 şikâyet inceleme bekliyorŞikâyetleri incele');
+    expect(texts[3]).toContain('En eskisi bugün geldi');
+    expect(texts[4]).toContain(`4 etkinlik onay bekliyor${H.pending.open.ingestQueue}`);
   });
 });

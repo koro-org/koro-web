@@ -5040,6 +5040,27 @@
         "teslimBekliyor": "{count, number} tanesi teslim bekliyor",
         "teslimBekleyenYok": "Teslim bekleyen yok"
       },
+      "hassasKategori": "Hassas kategorideki etkinlikler Koro ekibine gösterilmez.",
+      "kayitlar": {
+        "baslik": "Kayıtlar: {title}",
+        "git": "Kayıtları gör",
+        "simdi": "{days, plural, =0 {Etkinlik bugün} =1 {Etkinlik yarın} other {Etkinliğe {days, number} gün var}}, {count, plural, =0 {henüz kayıt yok} other {<n>{count, number}</n> kayıt oldu}}.",
+        "onceki": "{count, plural, =0 {Önceki etkinliğin “{title}” için {days, number} gün kala henüz kayıt yoktu.} other {Önceki etkinliğin “{title}” için {days, number} gün kala <n>{count, number}</n> kayıt vardı.}}",
+        "grafik": "Etkinliğe kalan güne göre toplam kayıt",
+        "etiket": "Çizgi grafik. Şu an {count, number} kayıt var. Sayılar tabloda.",
+        "etiketOnceki": "Çizgi grafik. {days, number} gün kala bu etkinlikte {count, number}, önceki etkinlikte {previous, number} kayıt var. Sayılar tabloda.",
+        "gunKala": "{days, number} gün kala",
+        "etkinlikGunu": "Etkinlik günü",
+        "bugun": "Bugün",
+        "buEtkinlik": "Bu etkinlik",
+        "oncekiEtkinlik": "Önceki etkinlik",
+        "oncekiAdli": "Önceki etkinlik: {title}",
+        "tablo": {
+          "gun": "Kalan gün",
+          "bugun": "{days, plural, =0 {Bugün} other {{days, number} gün kala (bugün)}}",
+          "yok": "—"
+        }
+      },
       "katilim": {
         "baslik": "Etkinliklere katılım",
         "ayrinti": "Ayrıntı",
@@ -7017,6 +7038,7 @@
         "kvkkRequestsSecondApproval": "KVKK ikinci onayı",
         "studentDocuments": "Öğrenci belgeleri",
         "ingestQueue": "Etkinlik onayları",
+        "oldest": "{count, plural, =1 {{days, plural, =0 {Bugün geldi} other {{days, number} gündür bekliyor}}} other {{days, plural, =0 {En eskisi bugün geldi} other {En eskisi {days, number} gündür bekliyor}}}}",
         "summary": {
           "orgReviews": "{count, number} kuruluş başvurusu inceleme bekliyor",
           "taxIdReviews": "{count, number} şirketin vergi kimliği inceleme bekliyor",
@@ -7072,7 +7094,7 @@
         }
       },
       "charts": {
-        "period": "Dönem seçimi aşağıdaki grafikleri değiştirmez. Grafiklerde her zaman güncel durum ve son 30 gün var.",
+        "period": "Dönem seçimi aşağıdaki grafikleri değiştirmez.",
         "students": {
           "title": "Öğrenciler",
           "open": "Kullanıcılar",
@@ -7106,7 +7128,8 @@
           },
           "rows": {
             "total": "Koro’daki kulüp",
-            "approved": "Yönetimi onaylı"
+            "approved": "Yönetimi onaylı",
+            "held": "Son 30 günde etkinlik yapan"
           },
           "table": {
             "name": "Kulüpler",
@@ -7114,7 +7137,25 @@
           },
           "upcoming": "{count, plural, =0 {Yayında yaklaşan etkinlik yok.} other {Kulüplerin ve üniversitelerin yayında {count, number} yaklaşan etkinliği var.}}",
           "empty": "Henüz kulüp yok.",
-          "add": "Kulüp ekle"
+          "add": "Kulüp ekle",
+          "scope": "Etkinlik yapanlara hassas kulüpler ve hassas kategorideki etkinlikler sayılmaz."
+        },
+        "weekly": {
+          "title": "Aktif öğrenci, son 12 hafta",
+          "open": "Kullanıcılar",
+          "now": "Bu hafta <n>{count, number}</n> aktif öğrenci var.",
+          "first": "{weeks, number} hafta önce <n>{count, number}</n> öğrenci vardı.",
+          "chart": "Haftalara göre aktif öğrenci",
+          "label": "Çizgi grafik. Son {weeks, number} haftanın sayıları tabloda.",
+          "thisWeek": "Bu hafta",
+          "weekOf": "{date} haftası",
+          "none": "Ölçüm yok",
+          "gaps": "Boş haftalarda ölçüm yok.",
+          "scope": "Her ölçümde, önceki 30 günde Koro’yu açan doğrulanmış öğrenciler sayılır. Ölçüm gece yapılır; üstteki güncel sayıdan biraz farklı olabilir.",
+          "table": {
+            "week": "Hafta",
+            "count": "Aktif öğrenci"
+          }
         }
       },
       "error": {
@@ -10544,10 +10585,7 @@
         "pendingLink": "İstekleri gör",
         "joined": "Katılan",
         "left": "Ayrılan",
-        "net": "Net büyüme",
-        "monthly": "Ay ay katılım ve ayrılış",
-        "monthlyToggle": "Ay ay dökümü göster",
-        "month": "Ay"
+        "net": "Net büyüme"
       },
       "events": {
         "title": "Etkinlikler",

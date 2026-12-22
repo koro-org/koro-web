@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
+import { todayIn } from '@/features/audit/filters';
 import { QUEUE_REFRESH_MS } from '@/features/stats/queues';
 import { Link } from '@/i18n/navigation';
 import { getAdminQueues } from '@/lib/api/generated/endpoints/stats/stats';
@@ -13,21 +14,24 @@ import { NO_STORE } from '@/lib/download';
 import { usePageVisible } from '@/lib/use-page-visible';
 import { cn } from '@/lib/utils';
 
-import { pendingBoxes } from '../home';
+import { pendingBoxes, waitingDays } from '../home';
 
 /**
  * Bekleyen işler (BE-196 `getAdminQueues`): dolu kuyrukların ilki öne çıkar, her satır filtreli listeye gider.
  * İlk değer sunucudan; sekme görünürken `QUEUE_REFRESH_MS`'de bir ve
  * sekmeye dönülünce ham istekle yenilenir (sayılar anlık, kişisel veri yok; TanStack önbelleği yok). Yenileme hatası
- * sessizdir: son bilinen sayılar kalır. Bölümü çağıran yalnız en az bir kuyruk sayılmışsa çizer.
+ * sessizdir: son bilinen sayılar kalır. Her işin altında en eskisinin kaç gündür beklediği yazar (WEB-202). Bölümü çağıran yalnız en az bir kuyruk sayılmışsa çizer.
  */
 export function PendingWork({
   initial,
+  today: initialToday,
   kvkkSecondApprovalOnly,
   ingestPending = null,
   ingestUnavailable = false,
 }: {
   initial: QueueStats | null;
+  /** Sunucunun günü (`YYYY-MM-DD`, Istanbul): bekleme süresi iki tarafta aynı çizilir. */
+  today: string;
   kvkkSecondApprovalOnly: boolean;
   /** Toplanan etkinliklerin onay kuyruğu (BE-231 özeti, sunucudan; yenilenmez). */
   ingestPending?: number | null;
@@ -36,12 +40,16 @@ export function PendingWork({
 }) {
   const t = useTranslations('admin.home.pending');
   const [queues, setQueues] = useState(initial);
+  const [today, setToday] = useState(initialToday);
   const visible = usePageVisible();
 
   const refresh = useCallback(async () => {
     try {
       const response = await getAdminQueues(NO_STORE);
-      if (response.status === 200) setQueues(response.data);
+      if (response.status === 200) {
+        setQueues(response.data);
+        setToday(todayIn(new Date()));
+      }
     } catch {
       // Ağ hatası: son bilinen sayılar kalır.
     }
@@ -76,8 +84,9 @@ export function PendingWork({
   return (
     <section aria-labelledby="admin-home-pending">
       <ul className="m-0 list-none p-0">
-        {boxes.map(({ key, href, value }, index) => {
+        {boxes.map(({ key, href, value, oldest }, index) => {
           const first = index === 0;
+          const days = waitingDays(oldest, today);
           return (
             <li key={key} className="min-w-0 [&:nth-child(n+3)]:border-t">
               <Link
@@ -105,6 +114,16 @@ export function PendingWork({
                   >
                     {t(`summary.${key}`, { count: value })}
                   </span>
+                  {days === null ? null : (
+                    <span
+                      className={cn(
+                        'block text-muted-foreground tabular-nums',
+                        first ? 'mt-1 text-base' : 'text-[13px] leading-[18px] font-normal',
+                      )}
+                    >
+                      {t('oldest', { count: value, days })}
+                    </span>
+                  )}
                 </div>
                 <span
                   className={

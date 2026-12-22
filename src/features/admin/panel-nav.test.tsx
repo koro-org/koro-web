@@ -131,6 +131,7 @@ describe('yönetim menüsü', () => {
 describe('görev adıyla yönetim araması', () => {
   it('başvuru kartındaki sayı ve metinle aynı filtreli hedefi açar', async () => {
     const user = draw('support', {
+      oldest_waiting_at: {} as QueueStats['oldest_waiting_at'],
       org_reviews: 3,
       tax_id_reviews: 0,
       club_claims: 0,

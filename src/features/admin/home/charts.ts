@@ -1,11 +1,12 @@
 import { cubukDegeri, type Sayi, tamSayi } from '@/components/koro/grafik/sayi';
 import { NORTH_STAR } from '@/features/stats/format';
-import type { MetricDTO, PlatformStats } from '@/lib/api/generated/model';
+import { dayNumber, dayString } from '@/features/audit/filters';
+import type { MetricDTO, PlatformStats, WeeklyCountDTO } from '@/lib/api/generated/model';
 
 /**
  * Genel bakıştaki "Öğrenciler" ve "Kulüpler" grafiklerinin kararları (WEB-198; saf, birim testli). Sayılar Go'nun:
  * `adminGetProductMetrics` (doğrulanmış, aktif, etkileşimde bulunan öğrenci; kulüpler) ve `getAdminStats` (öğrenci
- * olarak kaydolan hesap, yaklaşan etkinlik).
+ * olarak kaydolan hesap, son 30 günde etkinlik yapan kulüp, yaklaşan etkinlik).
  *
  * - **10'un altı gizli.** Ürün ölçümünde Go gizler (`suppressed`). `getAdminStats` tam sayı verir, bu yüzden 1–9 hesap
  *   burada gizlenir. Gizli satır `esikAlti` olur: çubuğu sabit boyludur, cümle hiç kurulmaz.
@@ -99,4 +100,67 @@ export function clubChart(
 export function shareOf(part: number, whole: number): 'all' | 'none' | 'some' {
   if (part === 0) return 'none';
   return part === whole ? 'all' : 'some';
+}
+
+// --- Aktif öğrencinin 12 haftası (BE-293 `active_students_weekly`) ---
+
+export const CHART_WEEKS = 12;
+/** Bundan az haftalık ölçüm varsa çizgi çizilmez. */
+export const MIN_WEEKS = 4;
+
+/** `none`: o hafta ölçüm yok (0 değil); `hidden`: 10'dan az kişi, Go sayıyı vermez. */
+export type WeekPoint = { weekStart: string } & (
+  { kind: 'count'; count: number } | { kind: 'hidden' } | { kind: 'none' }
+);
+
+export type WeeklyChart = {
+  /** Bu hafta dahil 12 hafta, eskiden yeniye. */
+  weeks: WeekPoint[];
+  /** Bu haftanın sayısı; ölçülmediyse ya da gizliyse `null` (cümle yazılmaz). */
+  now: number | null;
+  /** Karşılaştırılan ilk sayı ve kaç hafta önce olduğu; bu hafta dışında sayı yoksa `null`. */
+  first: { count: number; weeksAgo: number } | null;
+};
+
+/**
+ * Haftalık son gece ölçümleri takvime yerleştirilir: listede olmayan hafta `none` olur, sıfır yazılmaz. 4'ten az ölçüm
+ * ya da çizgi kuracak iki sayı yoksa `null`.
+ */
+export function weeklyChart(
+  weekly: readonly WeeklyCountDTO[] | undefined,
+  today: string,
+): WeeklyChart | null {
+  if (!weekly || weekly.length < MIN_WEEKS) return null;
+  const day = dayNumber(today)!;
+  // 1 Ocak 1970 perşembeydi: pazartesiye göre kalan gün.
+  const monday = day - ((day + 3) % 7);
+  const weeks = Array.from({ length: CHART_WEEKS }, (_, i): WeekPoint => {
+    const weekStart = dayString(monday - (CHART_WEEKS - 1 - i) * 7);
+    const point = weekly.find((week) => week.week_start === weekStart);
+    if (!point) return { weekStart, kind: 'none' };
+    return point.suppressed || point.count === null
+      ? { weekStart, kind: 'hidden' }
+      : { weekStart, kind: 'count', count: point.count };
+  });
+  const counted = weeks.flatMap((week, i) =>
+    week.kind === 'count' ? [{ count: week.count, weeksAgo: CHART_WEEKS - 1 - i }] : [],
+  );
+  if (counted.length < 2) return null;
+  const last = counted.at(-1)!;
+  return {
+    weeks,
+    now: last.weeksAgo === 0 ? last.count : null,
+    first: last.weeksAgo === 0 ? counted[0]! : null,
+  };
+}
+
+/** Ardışık ölçümler tek çizgi olur; ölçülmeyen ve gizli haftada çizgi kesilir. */
+export function weekSegments(weeks: readonly WeekPoint[]): { x: number; y: number }[][] {
+  const segments: { x: number; y: number }[][] = [];
+  weeks.forEach((week, x) => {
+    if (week.kind !== 'count') return;
+    if (x === 0 || weeks[x - 1]!.kind !== 'count') segments.push([]);
+    segments.at(-1)!.push({ x, y: week.count });
+  });
+  return segments;
 }

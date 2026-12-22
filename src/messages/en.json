@@ -5040,6 +5040,27 @@
         "teslimBekliyor": "{count, number} awaiting delivery",
         "teslimBekleyenYok": "None awaiting delivery"
       },
+      "hassasKategori": "Events in a sensitive category are not shown to the Koro team.",
+      "kayitlar": {
+        "baslik": "Registrations: {title}",
+        "git": "See the registrations",
+        "simdi": "{days, plural, =0 {The event is today} =1 {The event is tomorrow} other {{days, number} days until the event}}, {count, plural, =0 {no registrations yet} one {<n>{count, number}</n> registration so far} other {<n>{count, number}</n> registrations so far}}.",
+        "onceki": "{days, plural, one {{days, number} day} other {{days, number} days}} before your previous event, “{title}”, there {count, plural, =0 {were no registrations yet} one {was <n>{count, number}</n>} other {were <n>{count, number}</n>}}.",
+        "grafik": "Total registrations by days until the event",
+        "etiket": "Line chart. {count, plural, one {# registration} other {# registrations}} so far. The figures are in the table.",
+        "etiketOnceki": "Line chart. With {days, plural, one {# day} other {# days}} left: {count, number} for this event, {previous, number} for the previous one. The figures are in the table.",
+        "gunKala": "{days, plural, one {# day left} other {# days left}}",
+        "etkinlikGunu": "Event day",
+        "bugun": "Today",
+        "buEtkinlik": "This event",
+        "oncekiEtkinlik": "Previous event",
+        "oncekiAdli": "Previous event: {title}",
+        "tablo": {
+          "gun": "Days left",
+          "bugun": "{days, plural, =0 {Today} one {# day left (today)} other {# days left (today)}}",
+          "yok": "—"
+        }
+      },
       "katilim": {
         "baslik": "Event attendance",
         "ayrinti": "Details",
@@ -7017,6 +7038,7 @@
         "kvkkRequestsSecondApproval": "KVKK second approval",
         "studentDocuments": "Student documents",
         "ingestQueue": "Event approvals",
+        "oldest": "{count, plural, =1 {{days, plural, =0 {Arrived today} one {Waiting for # day} other {Waiting for # days}}} other {{days, plural, =0 {The oldest arrived today} one {The oldest has waited # day} other {The oldest has waited # days}}}}",
         "summary": {
           "orgReviews": "{count, plural, one {# organisation application awaits review} other {# organisation applications await review}}",
           "taxIdReviews": "{count, plural, one {# company tax ID awaits review} other {# company tax IDs await review}}",
@@ -7072,7 +7094,7 @@
         }
       },
       "charts": {
-        "period": "The period you pick does not change the charts below. They always show the current status and the last 30 days.",
+        "period": "The period you pick does not change the charts below.",
         "students": {
           "title": "Students",
           "open": "Users",
@@ -7106,7 +7128,8 @@
           },
           "rows": {
             "total": "Clubs on Koro",
-            "approved": "Management confirmed"
+            "approved": "Management confirmed",
+            "held": "Held an event in the last 30 days"
           },
           "table": {
             "name": "Clubs",
@@ -7114,7 +7137,25 @@
           },
           "upcoming": "{count, plural, =0 {No upcoming event is published.} one {Clubs and universities have # upcoming event published.} other {Clubs and universities have # upcoming events published.}}",
           "empty": "No clubs yet.",
-          "add": "Add a club"
+          "add": "Add a club",
+          "scope": "Sensitive clubs and events in a sensitive category are not counted as holding an event."
+        },
+        "weekly": {
+          "title": "Active students, last 12 weeks",
+          "open": "Users",
+          "now": "<n>{count, number}</n> {count, plural, one {student is} other {students are}} active this week.",
+          "first": "{weeks, plural, one {# week} other {# weeks}} ago there were <n>{count, number}</n>.",
+          "chart": "Active students by week",
+          "label": "Line chart. The figures of the last {weeks, number} weeks are in the table.",
+          "thisWeek": "This week",
+          "weekOf": "Week of {date}",
+          "none": "Not measured",
+          "gaps": "Empty weeks were not measured.",
+          "scope": "Each point counts the verified students who opened Koro in the 30 days before it. It is measured at night, so it can differ slightly from the current figure above.",
+          "table": {
+            "week": "Week",
+            "count": "Active students"
+          }
         }
       },
       "error": {
@@ -10544,10 +10585,7 @@
         "pendingLink": "See the requests",
         "joined": "Joined",
         "left": "Left",
-        "net": "Net growth",
-        "monthly": "Joins and departures by month",
-        "monthlyToggle": "Show the monthly breakdown",
-        "month": "Month"
+        "net": "Net growth"
       },
       "events": {
         "title": "Events",

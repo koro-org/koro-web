@@ -4,7 +4,9 @@ import { cache } from 'react';
 
 import { fetchMine } from '@/features/me/server/fetch';
 import {
+  type getClubRegistrationTrendResponse,
   type getClubStatsResponse,
+  getGetClubRegistrationTrendUrl,
   getGetClubStatsUrl,
   getGetOrgHomeSummaryUrl,
   type getOrgHomeSummaryResponse,
@@ -28,4 +30,9 @@ export async function loadClubStats(orgId: string, range?: { from: string; to: s
     getGetClubStatsUrl(orgId, range && { from: range.from, to: range.to }),
     HIDDEN,
   );
+}
+
+/** Sıradaki ve önceki etkinliğin gün gün toplam kaydı (BE-293); kişi yok. */
+export async function loadRegistrationTrend(orgId: string) {
+  return fetchMine<getClubRegistrationTrendResponse>(getGetClubRegistrationTrendUrl(orgId), HIDDEN);
 }

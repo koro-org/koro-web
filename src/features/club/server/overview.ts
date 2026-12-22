@@ -2,76 +2,54 @@ import 'server-only';
 
 import { doorState } from '@/features/checkin/door';
 import { fetchMine } from '@/features/me/server/fetch';
-import {
-  getGetEventUrl,
-  getListOrgEventsUrl,
-  type getEventResponse,
-  type listOrgEventsResponse,
-} from '@/lib/api/generated/endpoints/events/events';
-import type { EventCardDTO } from '@/lib/api/generated/model';
+import { getGetEventUrl, type getEventResponse } from '@/lib/api/generated/endpoints/events/events';
+import type { HomeNextEventDTO, HomeSummary } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/server';
 
-import { isEventDay, pickNextEvent } from '../next-event';
-
-/** Yayındaki etkinlikler bu kadar sayfa taranır (100'erli). Bitmiş ama tamamlanmamış etkinlikler başta birikebilir. */
-const PAGE_LIMIT = 100;
-const MAX_PAGES = 3;
+import { isEventDay } from '../next-event';
 
 export type NextEvent =
   | { state: 'none' }
   | {
       state: 'found';
-      event: EventCardDTO;
-      /** Onaylı kayıt sayısı (`getEvent.confirmed_count`); okunamazsa yok. */
-      confirmed?: number;
-      /** Bugün etkinlik günü ve kapı açık (girişte bilet okutma açık, yoklama kapanmamış). */
-      door?: boolean;
+      event: HomeNextEventDTO;
+      /** Özette olmayan ayrıntı (`getEvent`); okunamazsa yok. */
+      details?: {
+        timeZone: string;
+        requiresRegistration: boolean;
+        capacity?: number;
+        /** Bugün etkinlik günü ve kapı açık (girişte bilet okutma açık, yoklama kapanmamış). */
+        door: boolean;
+      };
     };
 
 /**
- * Kulüp panelinin sıradaki etkinliği (WEB-177, `kulup-panel`): `listOrgEvents` (yalnız `published`, başlangıca göre)
- * taranır, ilk bitmemiş etkinliğin onaylı kayıt sayısı `getEvent`'ten okunur. Kişisel veri yok.
+ * Kulüp panelinin sıradaki etkinliği (WEB-177, WEB-202). Etkinliği ve kayıt sayısını Go seçer (`getOrgHomeSummary`
+ * `next_event`): platform personeline hassas kategorideki etkinliği vermez (BE-295). Bu yüzden etkinlik listesinden
+ * aranmaz ve `getEvent.confirmed_count` kullanılmaz; `getEvent` yalnız kontenjan, saat dilimi ve kapı içindir.
  *
- * Okuma Go'dan hata alırsa `null`: "yaklaşan etkinlik yok" denmez, bölüm çizilmez (yanlış bir sonuç göstermektense
- * hiç göstermemek). 401 yine giriş sayfasına yönlendirir (`fetchMine`).
+ * `null`: özet bu okura kulübün sayılarını vermedi, "yaklaşan etkinlik yok" denemez.
  */
-export async function loadNextEvent(orgId: string, now: Date): Promise<NextEvent | null> {
-  try {
-    let cursor: string | undefined;
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const list = await fetchMine<listOrgEventsResponse>(
-        getListOrgEventsUrl(orgId, {
-          status: ['published'],
-          sort: 'starts_at',
-          limit: PAGE_LIMIT,
-          ...(cursor ? { cursor } : {}),
-        }),
-      );
-      const event = pickNextEvent(list.items, now);
-      if (event) return { state: 'found', event, ...(await eventDetails(event, now)) };
-      cursor = list.next_cursor;
-      if (!cursor) return { state: 'none' };
-    }
-    // Üç sayfanın hepsi geçmişte kaldı: daha ilerisi taranmaz, "yok" da denmez.
-    return null;
-  } catch (error) {
-    if (error instanceof ApiError) return null;
-    throw error;
-  }
-}
-
-async function eventDetails(
-  card: EventCardDTO,
+export async function loadNextEvent(
+  summary: Pick<HomeSummary, 'metrics' | 'next_event'>,
   now: Date,
-): Promise<{ confirmed?: number; door?: boolean }> {
+): Promise<NextEvent | null> {
+  const event = summary.next_event;
+  if (!event) return summary.metrics ? { state: 'none' } : null;
   try {
-    const event = await fetchMine<getEventResponse>(getGetEventUrl(card.event_id));
+    const found = await fetchMine<getEventResponse>(getGetEventUrl(event.event_id));
     return {
-      confirmed: event.confirmed_count,
-      door: isEventDay(card, now) && doorState(event, now) === 'open',
+      state: 'found',
+      event,
+      details: {
+        timeZone: found.display_timezone,
+        requiresRegistration: found.requires_registration,
+        capacity: found.capacity,
+        door: isEventDay(found, now) && doorState(found, now) === 'open',
+      },
     };
   } catch (error) {
-    if (error instanceof ApiError) return {};
+    if (error instanceof ApiError) return { state: 'found', event };
     throw error;
   }
 }

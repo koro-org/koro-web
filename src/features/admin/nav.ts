@@ -31,7 +31,7 @@ export type AdminNavGroupKey = keyof NavMessages['groups'];
 export type AdminNavActionKey = keyof NavMessages['actions'];
 
 /** Menü sayacına giren kuyruk alanları (BE-196 `getAdminQueues`). */
-export type AdminQueueField = Exclude<keyof QueueStats, 'org_reviews'>;
+export type AdminQueueField = Exclude<keyof QueueStats, 'org_reviews' | 'oldest_waiting_at'>;
 
 export type AdminNavTab = { key: AdminNavTabKey; href: string; roles: readonly PlatformRole[] };
 

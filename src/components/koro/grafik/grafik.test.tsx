@@ -7,6 +7,7 @@ import { renderWithProviders } from '@/test/render';
 
 import { Basamak } from './basamak';
 import { Bolumlu, BolumluCubuk } from './bolumlu';
+import { CizgiGrafigi, eksenTavani } from './cizgi-grafigi';
 import { CubukListesi } from './cubuk-listesi';
 import { OlcerListesi } from './olcer';
 import { ESIK_ALTI_ORANI, oranSinifi, oranYuzdesi } from './oran';
@@ -345,5 +346,49 @@ describe('OlcerListesi', () => {
         .getAllByRole('cell')
         .map((td) => td.textContent),
     ).toEqual(['1', '5', '4', '1', '1', '0']);
+  });
+});
+
+describe('CizgiGrafigi', () => {
+  it('eksen tavanı en büyük değerin üstündeki yuvarlak sayı', () => {
+    expect([0, 1, 6, 42, 80, 100, 860, 1118].map(eksenTavani)).toEqual([
+      1, 2, 8, 50, 100, 150, 1000, 1500,
+    ]);
+  });
+
+  it('parçalar ayrı çizgi, tek ölçüm nokta, gizli yer taralı kutu; satır içi stil yok', () => {
+    const { container } = renderWithProviders(
+      <CizgiGrafigi
+        baslik="Haftalar"
+        etiket="Çizgi grafik."
+        enSag={4}
+        sayi={String}
+        uclar={['ilk', 'son']}
+        seriler={[
+          {
+            anahtar: 'a',
+            ad: 'Aktif',
+            parcalar: [
+              [
+                { x: 0, y: 10 },
+                { x: 1, y: 20 },
+              ],
+              [{ x: 4, y: 40 }],
+            ],
+          },
+        ]}
+        esikAlti={{ ad: G.sayi.esikAlti, yerler: [2] }}
+        tablo={null}
+      />,
+    );
+    const paths = [...screen.getByRole('img').querySelectorAll('[data-seri] path')].map((path) =>
+      path.getAttribute('d'),
+    );
+    // Tavan 50: 10 → %80, 20 → %60, 40 → %20 (yukarıdan).
+    expect(paths).toEqual(['M0 80L25 60', 'M100 20h0.01', 'M100 20h0.01']);
+    const hidden = container.querySelectorAll('[data-esik-alti]');
+    expect([...hidden].map(oranOf)).toEqual(['50']);
+    expect(screen.getByRole('listitem').textContent).toBe(G.sayi.esikAlti);
+    expect(container.innerHTML).not.toContain('style=');
   });
 });

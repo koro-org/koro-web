@@ -123,7 +123,10 @@ describe('kulüp paneli istatistikleri', () => {
         joined_in_range: 15,
         left_in_range: 5,
         net_growth: 10,
-        monthly: [{ month: '2026-10', joined: 15, left: 5 }],
+        monthly: [
+          { month: '2026-09', joined: 4, left: 0 },
+          { month: '2026-10', joined: 11, left: 5 },
+        ],
       },
       events: {
         count: 2,
@@ -169,11 +172,16 @@ describe('kulüp paneli istatistikleri', () => {
     await draw(<ClubStatsView stats={stats} ctx={ctx('club')} />);
     const members = section(T.club.members.title);
     expect(stat(members, T.club.members.net)).toBe('+10');
-    // Ay ay döküm isteyene açılır (WEB-177, kulup-panel).
-    const monthly = within(members).getByText(T.club.members.monthlyToggle);
-    expect(monthly.tagName).toBe('SUMMARY');
-    expect(monthly.closest('details')!.open).toBe(false);
-    expect(within(members).getByRole('rowheader', { name: 'Ekim 2026' })).toBeTruthy();
+    // Ay ay grafik (WEB-202); ayrılanlar isteyene açılan tabloda.
+    const monthly = within(members).getByRole('figure', { name: tr.club.home.uyelik.grafik });
+    expect(
+      within(monthly)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Eylül4', 'Ekim11']);
+    expect(within(members).getByRole('group').tagName).toBe('DETAILS');
+    const october = within(members).getByRole('row', { name: /^Ekim/, hidden: true });
+    expect([...october.children].map((el) => el.textContent)).toEqual(['Ekim', '11', '5']);
     const events = section(T.club.events.title);
     const held = within(events).getByRole('row', { name: /Robot Yarışması/ });
     expect(within(held).getByText('%75')).toBeTruthy();
@@ -225,6 +233,18 @@ describe('kulüp paneli istatistikleri', () => {
         .getByRole('link', { name: T.club.sponsorship.eventSalesLink })
         .getAttribute('href'),
     ).toBe(`/kulup/${ORG}/satislar?etkinlik=e1`);
+
+    // BE-295: üyesi olmadığı kulüpte Koro ekibine hep aynı cümle; kulübün yöneticisine yok.
+    const note = tr.club.home.hassasKategori;
+    expect(screen.queryByText(note)).toBeNull();
+    document.body.innerHTML = '';
+    await draw(
+      <ClubStatsView
+        stats={stats}
+        ctx={{ ...ctx('club'), role: undefined, platformAdmin: true }}
+      />,
+    );
+    expect(within(section(T.club.events.title)).getByText(note)).toBeTruthy();
   });
 });
 

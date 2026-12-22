@@ -5,6 +5,7 @@ import type {
   ClubEventsDTO,
   ClubMembersDTO,
   ClubStats,
+  ClubTrend,
   HomeMetricDTO,
   MonthDTO,
 } from '@/lib/api/generated/model';
@@ -203,6 +204,7 @@ export function attendanceChart(items: readonly ClubEventDTO[], now: Date): Atte
 
 // --- Üyelik ---
 
+/** Ana sayfadaki üyelik grafiğinin ayları (Sonuçlar'da seçili dönemin hepsi çizilir). */
 export const CHART_MONTHS = 6;
 
 export type MembershipChart = {
@@ -221,6 +223,81 @@ export function membershipChart(monthly: readonly MonthDTO[]): MembershipChart {
     joined: months.reduce((sum, month) => sum + month.joined, 0),
     left: months.reduce((sum, month) => sum + month.left, 0),
     drawn: months.filter((month) => month.joined > 0 || month.left > 0).length >= 2,
+  };
+}
+
+// --- Sıradaki etkinliğin kayıtları (BE-293 `getClubRegistrationTrend`) ---
+
+/** Tablodaki gün satırları bundan çoksa haftada bire iner (bugünün satırı hep kalır). */
+export const TREND_TABLE_DAYS = 14;
+
+/** Etkinliğe `daysLeft` gün kala geçerli kayıt. */
+export type TrendPoint = { daysLeft: number; count: number };
+
+export type RegistrationChart = {
+  eventId: string;
+  title: string;
+  /** Etkinliğe kalan gün ve şu anki kayıt. */
+  daysLeft: number;
+  count: number;
+  points: TrendPoint[];
+  previous: {
+    title: string;
+    points: TrendPoint[];
+    /** Aynı kalan günde önceki etkinliğin kaydı. */
+    count: number;
+    /** Etkinlik günü önceki etkinliğin sayısı artık son sayıdır, ara sayıyla karşılaştırılmaz. */
+    comparable: boolean;
+  } | null;
+  /** Çizimin başladığı gün: iki etkinlikten kaydı erken başlayanınki. */
+  span: number;
+  /** Önceki etkinlik yoksa ve tek gün varsa çizgi olmaz, cümle yeter. */
+  drawn: boolean;
+  /** `count: null`: o gün henüz gelmedi. */
+  table: { daysLeft: number; count: number | null; previous: number | null }[];
+};
+
+const trendPoints = (days: NonNullable<ClubTrend['next']>['days']): TrendPoint[] =>
+  days.map((day) => ({ daysLeft: day.days_left, count: day.registered }));
+
+/** O gün geçerli olan kayıt; ilk kayıttan önce 0. */
+const countAt = (points: readonly TrendPoint[], daysLeft: number) =>
+  points.find((point) => point.daysLeft === daysLeft)?.count ?? 0;
+
+/**
+ * Sıradaki etkinliğin gün gün kaydı, varsa önceki etkinlikle "etkinliğe kalan gün" üzerinden. Kulübün kendi sayısıdır,
+ * 10'un altı da tam yazılır (tasarım §4). Sıradaki etkinlik yoksa `null`.
+ */
+export function registrationChart({ next, previous }: ClubTrend): RegistrationChart | null {
+  const points = next ? trendPoints(next.days) : [];
+  const now = points.at(-1);
+  if (!next || !now) return null;
+  const before = previous ? trendPoints(previous.days) : [];
+  const span = Math.max(points[0]!.daysLeft, before[0]?.daysLeft ?? 0);
+  const step = span >= TREND_TABLE_DAYS ? 7 : 1;
+  const days = Array.from({ length: span + 1 }, (_, i) => span - i).filter(
+    (day) => day % step === 0 || day === now.daysLeft,
+  );
+  const compared = previous && before.length > 0 ? previous : null;
+  return {
+    eventId: next.event_id,
+    title: next.title,
+    daysLeft: now.daysLeft,
+    count: now.count,
+    points,
+    previous: compared && {
+      title: compared.title,
+      points: before,
+      count: countAt(before, now.daysLeft),
+      comparable: now.daysLeft > 0,
+    },
+    span,
+    drawn: span > 0 && (points.length > 1 || compared !== null),
+    table: days.map((day) => ({
+      daysLeft: day,
+      count: day < now.daysLeft ? null : countAt(points, day),
+      previous: compared ? countAt(before, day) : null,
+    })),
   };
 }
 

@@ -988,10 +988,19 @@ test.describe('oturumlu', () => {
       K.katilim.okutulmadi,
     );
     await attendance.getByText(tr.koro.grafik.tabloOlarakGor).click();
-    await page
-      .getByRole('region', { name: K.uyelik.baslik, exact: true })
-      .getByText(tr.koro.grafik.tabloOlarakGor)
-      .click();
+    // WEB-202: ikinci grafik sıradaki etkinliğin kayıtları; tablosu klavyeyle açılır. Üyelik Sonuçlar'da.
+    const trend = page.getByRole('region', {
+      name: 'Kayıtlar: Açık Kaynak Katkı Günü',
+      exact: true,
+    });
+    await expect(
+      trend.getByText(
+        'Etkinliğe 9 gün var, 42 kayıt oldu. Önceki etkinliğin “Yapay Zekâ Söyleşisi” için 9 gün kala 31 kayıt vardı.',
+      ),
+    ).toBeVisible();
+    await trend.getByText(tr.koro.grafik.tabloOlarakGor).press('Enter');
+    await expect(trend.getByRole('rowheader', { name: '9 gün kala (bugün)' })).toBeVisible();
+    await expect(page.getByRole('region', { name: K.uyelik.baslik, exact: true })).toHaveCount(0);
     await expectPageChecks(page, 'kulüp ana sayfası (tablolar açık)');
     const clubPending = page.getByRole('button', { name: 'Bekleyenler: 2 iş', exact: true });
     await clubPending.focus();
@@ -1012,7 +1021,10 @@ test.describe('oturumlu', () => {
       new RegExp(`/kulup/${CLUB_ID}/sonuclar\\?baslangic=2026-09-01&bitis=2026-10-31$`),
     );
     await audit(page, `/kulup/${CLUB_ID}/sonuclar`);
-    await expect(page.getByRole('region', { name: S.club.members.title })).toBeVisible();
+    const members = page.getByRole('region', { name: S.club.members.title });
+    await expect(members.getByRole('figure', { name: K.uyelik.grafik })).toBeVisible();
+    await members.getByText(tr.koro.grafik.tabloOlarakGor).click();
+    await expectPageChecks(page, 'kulüp Sonuçlar (üyelik tablosu açık)');
     await expect(page.getByText(S.club.events.notHeld)).toBeVisible();
     // WEB-085: etkinlik seçimi dönemin etkinliklerinden.
     await expect(page.getByLabel(S.filters.event, { exact: true })).toBeVisible();
@@ -1272,6 +1284,15 @@ test.describe('oturumlu', () => {
     await expect(
       clubs.getByText('Kulüplerin ve üniversitelerin yayında 14 yaklaşan etkinliği var.'),
     ).toBeVisible();
+    // WEB-202: etkinlik yapan kulüp, en eski bekleyen ve aktif öğrencinin 12 haftası.
+    await expect(clubs.getByRole('listitem').last()).toHaveText(`${C.clubs.rows.held}17`);
+    await expect(page.getByText('En eskisi 6 gündür bekliyor')).toBeVisible();
+    const weekly = page.getByRole('region', { name: C.weekly.title });
+    await expect(
+      weekly.getByText('Bu hafta 852 aktif öğrenci var. 9 hafta önce 214 öğrenci vardı.'),
+    ).toBeVisible();
+    await weekly.getByText('Tablo olarak gör').press('Enter');
+    await expect(weekly.getByRole('row', { name: new RegExp(C.weekly.none) })).toHaveCount(1);
     await expectPageChecks(page, '/admin (tablo açık)');
     await clubs.getByRole('link', { name: C.clubs.open }).press('Enter');
     await page.waitForURL('**/admin/kuruluslar?tur=club');

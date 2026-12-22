@@ -6,17 +6,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getGetEventUrl } from '@/lib/api/generated/endpoints/events/events';
 import {
+  getGetClubRegistrationTrendUrl,
   getGetClubStatsUrl,
   getGetOrgHomeSummaryUrl,
 } from '@/lib/api/generated/endpoints/stats/stats';
-import type { ClubEventDTO, ClubStats, EventCardDTO, HomeSummary } from '@/lib/api/generated/model';
+import type {
+  ClubEventDTO,
+  ClubStats,
+  ClubTrend,
+  EventCardDTO,
+  HomeSummary,
+} from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/http';
 import { orgPanelPaths } from '@/lib/routes';
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
-import { attendanceChart, clubNumbers, membershipChart, nothingYet } from './home/model';
+import {
+  attendanceChart,
+  clubNumbers,
+  membershipChart,
+  nothingYet,
+  registrationChart,
+} from './home/model';
 
 /**
  * Kulüp paneli Ana sayfa (WEB-197): sıradaki etkinlik satırı, son 30 günün sayıları, iki grafik; ayrıntı Sonuçlar'da.
@@ -207,12 +220,34 @@ const card = {
   requires_registration: true,
 } as EventCardDTO;
 
+type Trend = NonNullable<ClubTrend['next']>;
+/** Kaydın başladığı günden etkinliğe `until` gün kalana kadar, günde bir öğe. */
+const trendOf = (id: string, title: string, counts: number[], until: number): Trend => ({
+  event_id: id,
+  title,
+  starts_at: '2026-12-30T15:00:00Z',
+  days: counts.map((registered, i) => ({
+    date: '2026-12-01',
+    days_left: until + counts.length - 1 - i,
+    registered,
+  })),
+});
+const NEXT_TREND = trendOf(EVENT, 'Açık Kaynak Katkı Günü', [2, 5, 11, 20, 42], 9);
+const PREVIOUS_TREND = trendOf(
+  'e1',
+  'Yapay Zekâ Söyleşisi',
+  Array.from({ length: 17 }, (_, i) => i * 5),
+  0,
+);
+
 type Read<T> = T | number;
 const world = {
   summary: SUMMARY as Read<HomeSummary>,
   month: MONTH_STATS as Read<ClubStats>,
   year: YEAR_STATS as Read<ClubStats>,
+  /** Özetin `next_event`'i; sayı = etkinliğin ayrıntısı (`getEvent`) okunamıyor. */
   next: card as EventCardDTO | null | number,
+  trend: { next: null, previous: null } as Read<ClubTrend>,
   commerce: true,
 };
 const initial = { ...world };
@@ -229,15 +264,24 @@ beforeEach(() => {
     return { status: 200, data: value };
   };
   read.mockImplementation(async (path: string) => {
-    if (path === getGetOrgHomeSummaryUrl(ORG)) return give(world.summary);
+    if (path === getGetOrgHomeSummaryUrl(ORG)) {
+      if (typeof world.summary === 'number' || world.next === null) return give(world.summary);
+      const { event_id, title, starts_at, ends_at } =
+        typeof world.next === 'number' ? card : world.next;
+      return give({
+        ...world.summary,
+        next_event: { event_id, title, starts_at, ends_at, registered: 42 },
+      });
+    }
+    if (path === getGetClubRegistrationTrendUrl(ORG)) return give(world.trend);
     if (path === MONTH) return give(world.month);
     if (path.startsWith(YEAR)) return give(world.year);
     if (path === getGetEventUrl(EVENT)) {
-      return give({ ...card, checkin_enabled: true, confirmed_count: 42 });
-    }
-    if (path.includes('/events?')) {
+      // Sayı özetten gelir; `confirmed_count` okunursa testler bunu görür.
       return give(
-        typeof world.next === 'number' ? world.next : { items: world.next ? [world.next] : [] },
+        typeof world.next === 'number'
+          ? world.next
+          : { ...world.next, checkin_enabled: true, confirmed_count: 99 },
       );
     }
     if (path.includes('/offerings')) return give({ items: world.commerce ? [{}] : [] });
@@ -421,7 +465,7 @@ describe('kulüp ana sayfası (WEB-197)', () => {
     // Sayılar özetin dönemiyle, grafikler varsayılan dönemle; katılımcı listesi okunmaz.
     expect(reads()).toContain(MONTH);
     expect(reads()).toContain(YEAR);
-    expect(reads().filter((path) => /registrations/.test(path))).toEqual([]);
+    expect(reads().filter((path) => /events\/.*registrations|\/events\?/.test(path))).toEqual([]);
     // Eski kartlar yok.
     for (const gone of ['Kulüp profilini düzenle', 'Üyelik istekleri', tr.stats.range.apply]) {
       expect(screen.queryByText(gone)).toBeNull();
@@ -550,7 +594,7 @@ describe('kulüp ana sayfası (WEB-197)', () => {
     expect(screen.queryByRole('link', { name: H.siradaki.kapi })).toBeNull();
   });
 
-  it('sıradaki etkinlik: yoksa söyler; okunamazsa satır yok; kayıtsız etkinlikte sayı ve bağlantı yok', async () => {
+  it('sıradaki etkinlik: yoksa söyler; ayrıntısı okunamazsa kontenjansız kalır; kayıtsız etkinlikte sayı yok', async () => {
     world.next = null;
     let view = await draw();
     expect(within(region(H.siradaki.baslik)).getByText(H.siradaki.yok)).toBeTruthy();
@@ -560,8 +604,9 @@ describe('kulüp ana sayfası (WEB-197)', () => {
     view.unmount();
     world.next = 503;
     view = await draw();
-    expect(screen.queryByRole('region', { name: H.siradaki.baslik })).toBeNull();
-    expect(screen.queryByText(H.siradaki.yok)).toBeNull();
+    const row = region(H.siradaki.baslik);
+    expect(row.textContent).toContain('30 Aralık Çarşamba 18:00 · 42 onaylı kayıt');
+    expect(within(row).getByRole('link', { name: H.siradaki.kayitlar })).toBeTruthy();
     view.unmount();
     world.next = { ...card, requires_registration: false };
     await draw();
@@ -632,19 +677,24 @@ describe('kulüp ana sayfası (WEB-197)', () => {
     expect(screen.getByRole('alert').textContent).toContain(error);
     expect(screen.queryByRole('region', { name: H.sayilar.baslik })).toBeNull();
     expect(region(H.uyelik.baslik)).toBeTruthy();
-    expect(region(H.siradaki.baslik)).toBeTruthy();
+    // Sıradaki etkinlik de özetten gelir: okunamadıysa "yok" denmez, satır çizilmez.
+    expect(screen.queryByRole('region', { name: H.siradaki.baslik })).toBeNull();
+    expect(screen.queryByText(H.siradaki.yok)).toBeNull();
   });
 
   it('Go içgörü vermezse (hassas kulüpte platform personeli 404, eksik MFA 403) yalnız kulüp özeti', async () => {
+    context.mockResolvedValue({ ...manager, role: undefined, platformAdmin: true });
     for (const status of [404, 403]) {
       world.summary = status;
       world.year = status;
-      world.next = status;
+      world.trend = status;
       const view = await draw();
       expect(screen.getByText('Örnek Üniversitesi')).toBeTruthy();
       expect(screen.queryByRole('region', { name: H.sayilar.baslik })).toBeNull();
       expect(screen.queryByRole('region', { name: H.katilim.baslik })).toBeNull();
       expect(screen.queryByRole('alert')).toBeNull();
+      // Sayı gösterilmeyen ekranda sayıların notu da yok.
+      expect(screen.queryByText(H.hassasKategori)).toBeNull();
       expect(reads()).not.toContain(MONTH);
       view.unmount();
     }
@@ -672,6 +722,162 @@ describe('kulüp ana sayfası (WEB-197)', () => {
   });
 });
 
+describe('sıradaki etkinliğin kayıtları (WEB-202)', () => {
+  const K = H.kayitlar;
+  const NAME = 'Kayıtlar: Açık Kaynak Katkı Günü';
+  const cells = (kart: HTMLElement) =>
+    within(kart)
+      .getAllByRole('row', { hidden: true })
+      .slice(1)
+      .map((row) => [...row.children].map((el) => el.textContent));
+
+  it('önceki etkinlikle aynı kalan günde karşılaştırır; Üyelik’in yerini alır', async () => {
+    world.trend = { next: NEXT_TREND, previous: PREVIOUS_TREND };
+    const { container } = await draw();
+    const kart = region(NAME);
+    // 16 gün önce başlayan önceki etkinliğin 9 gün kala sayısı 35; son sayısı 80 cümleye girmez.
+    paragraph(
+      kart,
+      'Etkinliğe 9 gün var, 42 kayıt oldu. Önceki etkinliğin “Yapay Zekâ Söyleşisi” için 9 gün kala 35 kayıt vardı.',
+    );
+    const cizim = within(kart).getByRole('img');
+    expect(cizim.getAttribute('aria-label')).toBe(
+      'Çizgi grafik. 9 gün kala bu etkinlikte 42, önceki etkinlikte 35 kayıt var. Sayılar tabloda.',
+    );
+    // Ayrım renge kalmaz: önceki etkinlik kesikli, adları göstergede.
+    const line = (key: string) => cizim.querySelector(`[data-seri="${key}"] path`)!;
+    expect(line('bu').getAttribute('stroke-dasharray')).toBeNull();
+    expect(line('onceki').getAttribute('stroke-dasharray')).toBeTruthy();
+    expect(
+      within(kart)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([K.buEtkinlik, K.oncekiEtkinlik]);
+    // Uzun dönemde haftada bir satır ve bugün; gelmemiş günde sayı yok, kayıttan önceki gün 0.
+    expect(cells(kart)).toEqual([
+      ['14 gün kala', '0', '10'],
+      ['9 gün kala (bugün)', '42', '35'],
+      ['7 gün kala', '—', '45'],
+      ['Etkinlik günü', '—', '80'],
+    ]);
+    expect(within(kart).getByRole('link', { name: K.git }).getAttribute('href')).toBe(
+      paths.event(EVENT).registrations,
+    );
+    expect(region(H.katilim.baslik)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: H.uyelik.baslik })).toBeNull();
+    expect(container.innerHTML).not.toContain('style=');
+  });
+
+  it('önceki etkinlik yoksa tek çizgi ve yalnız ilk cümle', async () => {
+    world.trend = { next: NEXT_TREND, previous: null };
+    await draw();
+    const kart = region(NAME);
+    paragraph(kart, 'Etkinliğe 9 gün var, 42 kayıt oldu.');
+    expect(kart.querySelectorAll('[data-seri]')).toHaveLength(1);
+    // Tek seride gösterge yok.
+    expect(within(kart).queryByRole('listitem')).toBeNull();
+    expect(cells(kart)[0]).toEqual(['13 gün kala', '2']);
+  });
+
+  it('tek noktalı seri: karşılaştırma yoksa çizim yok, varsa nokta', async () => {
+    const single = trendOf(EVENT, 'Açık Kaynak Katkı Günü', [0], 9);
+    world.trend = { next: single, previous: null };
+    const view = await draw();
+    paragraph(region(NAME), 'Etkinliğe 9 gün var, henüz kayıt yok.');
+    expect(within(region(NAME)).queryByRole('figure')).toBeNull();
+    view.unmount();
+    world.trend = { next: single, previous: PREVIOUS_TREND };
+    await draw();
+    const now = region(NAME).querySelectorAll('[data-seri="bu"] path');
+    expect(now.length).toBeGreaterThan(0);
+    expect([...now].every((path) => path.getAttribute('d')!.endsWith('h0.01'))).toBe(true);
+  });
+
+  it('10’dan az kayıt: kulübün kendi sayısıdır, tam yazılır', async () => {
+    world.trend = { next: trendOf(EVENT, card.title, [1, 4, 6], 1), previous: null };
+    await draw();
+    paragraph(region(NAME), 'Etkinlik yarın, 6 kayıt oldu.');
+    expect(region(NAME).textContent).not.toContain('10’dan az');
+  });
+
+  it('önceki etkinlik o gün kayıt almaya başlamadıysa 0; etkinlik günü son sayıyla karşılaştırılmaz', () => {
+    const late = trendOf('e1', 'Söyleşi', [10, 30], 0);
+    expect(registrationChart({ next: NEXT_TREND, previous: late })).toMatchObject({
+      daysLeft: 9,
+      previous: { count: 0, comparable: true },
+    });
+    const today = trendOf(EVENT, 'Bugün', [5, 9], 0);
+    expect(registrationChart({ next: today, previous: late })).toMatchObject({
+      daysLeft: 0,
+      previous: { count: 30, comparable: false },
+      drawn: true,
+    });
+    expect(registrationChart({ next: null, previous: null })).toBeNull();
+    // Kaydı etkinlik günü açılıp o gün dolan iki etkinlik: çizilecek gün yok.
+    expect(
+      registrationChart({
+        next: trendOf(EVENT, 'A', [3], 0),
+        previous: trendOf('e1', 'B', [12], 0),
+      }),
+    ).toMatchObject({ span: 0, drawn: false });
+  });
+
+  it('etkinlik günü: ikinci cümle yok, önceki etkinliğin adı göstergede', async () => {
+    world.trend = {
+      next: trendOf(EVENT, card.title, [5, 9], 0),
+      previous: PREVIOUS_TREND,
+    };
+    await draw();
+    const kart = region(NAME);
+    paragraph(kart, 'Etkinlik bugün, 9 kayıt oldu.');
+    expect(within(kart).getByText('Önceki etkinlik: Yapay Zekâ Söyleşisi')).toBeTruthy();
+  });
+
+  it('okunamazsa yerinde hata, öteki bölümler kalır; 404 ise Üyelik görünür', async () => {
+    world.trend = 503;
+    const view = await draw();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(region(H.katilim.baslik)).toBeTruthy();
+    expect(region(H.sayilar.baslik)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: H.uyelik.baslik })).toBeNull();
+    view.unmount();
+    world.trend = 404;
+    await draw();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(region(H.uyelik.baslik)).toBeTruthy();
+  });
+
+  it('ilk etkinliğini yayımlayan yeni kulüp boş kutu yerine kayıtlarını görür', async () => {
+    world.year = {
+      ...YEAR_STATS,
+      members: { ...YEAR_STATS.members, joined_in_range: 1, left_in_range: 0 },
+      events: { ...YEAR_STATS.events, count: 0, items: [] },
+    };
+    world.trend = { next: NEXT_TREND, previous: null };
+    await draw();
+    expect(region(NAME)).toBeTruthy();
+    expect(screen.queryByText(H.bos.metin)).toBeNull();
+  });
+
+  it('Koro ekibi, üyesi olmadığı her kulüpte aynı notu görür; kulübün yöneticisi görmez (BE-295)', async () => {
+    context.mockResolvedValue({ ...manager, role: undefined, platformAdmin: true });
+    let view = await draw();
+    expect(screen.getByText(H.hassasKategori)).toBeTruthy();
+    view.unmount();
+    context.mockResolvedValue({ ...manager, platformAdmin: true });
+    view = await draw();
+    expect(screen.queryByText(H.hassasKategori)).toBeNull();
+    view.unmount();
+    // Hassas kulübün yöneticisi kendi kulübünün bütün sayılarını görür.
+    context.mockResolvedValue({ ...manager, org: { ...manager.org, sensitive: true } });
+    world.trend = { next: NEXT_TREND, previous: PREVIOUS_TREND };
+    await draw();
+    expect(region(NAME)).toBeTruthy();
+    expect(numbers()[A.members]![0]).toBe('148');
+    expect(screen.queryByText(H.hassasKategori)).toBeNull();
+  });
+});
+
 describe('kulüp Sonuçlar sayfası (WEB-197)', () => {
   it('dönem formu bu sayfaya gönderir; üç bölüm; okutmasız etkinlik oranın yerinde yazar', async () => {
     await draw({ baslangic: '2026-11-22', bitis: '2026-12-21' }, Results);
@@ -685,6 +891,10 @@ describe('kulüp Sonuçlar sayfası (WEB-197)', () => {
     );
     const S = tr.stats.club;
     for (const name of [S.members.title, S.events.title, S.sponsorship.title]) region(name);
+    // Üyelik grafiği seçili dönemin bütün aylarını çizer (WEB-202).
+    const months = within(region(S.members.title)).getByRole('figure', { name: H.uyelik.grafik });
+    expect(within(months).getAllByRole('listitem')).toHaveLength(MONTHS.length);
+    expect(within(months).getAllByText('Ocak 2026').length).toBeGreaterThan(0);
     const row = within(region(S.events.title)).getByRole('row', { name: /Film Gecesi/ });
     expect(row.textContent).toContain(S.events.notScanned);
   });
