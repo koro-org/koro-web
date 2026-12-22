@@ -40,7 +40,7 @@ async function Page({ params }: LocaleParams) {
         <AyarMetni>{t('password.intro')}</AyarMetni>
         <PasswordSheet mfaEnabled={me.mfa_enabled} />
       </AyarKarti>
-      <MfaSection enabled={me.mfa_enabled} />
+      <MfaSection enabled={me.mfa_enabled} smsMfaEnabled={me.phone?.sms_mfa_enabled ?? false} />
       <PhoneSection available={me.sms_available} phone={me.phone} reauth={reauth} />
       <SessionsList first={sessions} reauth={reauth} />
       <PageMessages namespaces={['audit.actions']}>

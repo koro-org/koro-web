@@ -10,7 +10,6 @@ import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
-import { Notice } from '@/components/ui/notice';
 import { useRouter } from '@/i18n/navigation';
 import {
   confirmTotpChange,
@@ -24,7 +23,12 @@ import { useApiForm } from '@/lib/forms/use-api-form';
 import { cn } from '@/lib/utils';
 
 import { ReauthField, useReauthLabels } from '../reauth';
-import { type AuthenticatorSecret, AuthenticatorStep, secretOf } from './authenticator-step';
+import {
+  type AuthenticatorSecret,
+  AuthenticatorStep,
+  RestartNotice,
+  secretOf,
+} from './authenticator-step';
 
 /**
  * Doğrulama uygulamasını değiştirme (BE-311, WEB-221): parola + eski uygulamanın kodu ya da bir kurtarma kodu → yeni
@@ -136,10 +140,10 @@ function StartChange({
         {t('title')}
       </h3>
       {restarted ? (
-        <Notice role="alert" variant="warning" className="mb-4" tabIndex={-1} ref={focusOnMount}>
+        <RestartNotice>
           <p>{t('restarted')}</p>
           {restarted.spent ? <p>{t('spentRestart')}</p> : null}
-        </Notice>
+        </RestartNotice>
       ) : null}
       <p>{t('intro')}</p>
       <p>{t('oldStays')}</p>

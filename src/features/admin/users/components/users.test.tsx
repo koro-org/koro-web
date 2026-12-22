@@ -66,6 +66,7 @@ describe('UserSearch', () => {
               last_name: 'Yılmaz',
               status: 'active',
               mfa_enabled: false,
+              sms_mfa_enabled: false,
               signup_persona: 'company',
               created_at: '2026-01-10T10:00:00Z',
             },

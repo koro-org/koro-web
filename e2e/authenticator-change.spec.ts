@@ -6,6 +6,7 @@ import tr from '@/messages/tr.json' with { type: 'json' };
 
 import { CLOCK_OFFSET } from './clock';
 import { ADMIN_USER_STEPS } from './fixtures';
+import { expectEvenPadding } from './notice';
 import { expect, loadedMain, test } from './test';
 
 /**
@@ -240,6 +241,7 @@ test('onay reddi: 422 aynı QR’la yeniden, 409 baştan', async ({ page }) => {
   await expect(alert).toContainText(T.restarted);
   await expect(alert).toContainText(T.spentRestart);
   await expect(alert).toBeFocused();
+  await expectEvenPadding(alert);
   await expect(section(page).getByText(SHOWN)).toHaveCount(0);
   await expect(section(page).getByLabel(T.recoveryCode, { exact: true })).toHaveValue('');
   await expectFits(page, 360);
@@ -252,6 +254,7 @@ test('süre ekranda dolunca baştan başlatılır', async ({ page }) => {
   const alert = section(page).getByRole('alert');
   await expect(alert).toContainText(T.restarted, { timeout: 15_000 });
   await expect(alert).not.toContainText(T.spentRestart);
+  await expectEvenPadding(alert);
   await expect(section(page).getByText(SHOWN)).toHaveCount(0);
 });
 
