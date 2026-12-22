@@ -38,6 +38,7 @@ const STATE = [
   'features/purchases/cart/model.ts',
   'features/purchases/cart/state.ts',
   'features/purchases/cart/store.ts',
+  'features/purchases/cart/stored.ts',
 ];
 const QUOTE = 'features/purchases/cart/quote.ts';
 const CART_UI = [

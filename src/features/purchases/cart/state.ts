@@ -4,7 +4,7 @@ import type { Cart } from './model';
 
 /**
  * Sepetin belleği, sekme deposuna erişimi ve çıkıştaki silme (WEB-211). `store.ts`'ten ayrıdır çünkü çıkış
- * (`useClearSessionState`) her sayfanın üst çubuğundadır: silmek için kayıt şeması (zod, sipariş sözleşmesi) gerekmez,
+ * (`useClearSessionState`) her sayfanın üst çubuğundadır: silmek için kaydın denetimi ve sipariş kuralları gerekmez,
  * genel sayfaya inmesin. Model yalnız tip olarak alınır. Kayıt kuralları `store.ts`'te; `sessionStorage` sepet için
  * yalnız burada kullanılır.
  */

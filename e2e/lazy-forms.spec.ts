@@ -2,9 +2,18 @@ import type { Page } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 
-import { CLUB_SLUG, IMPORTED_EVENT_ID, UNCLAIMED_CLUB_SLUG } from './fixtures';
+import {
+  CART_LINES,
+  CART_USER_ID,
+  CLUB_ID,
+  CLUB_SLUG,
+  COMPANY_ID,
+  IMPORTED_EVENT_ID,
+  UNCLAIMED_CLUB_SLUG,
+  UNIVERSITY_ID,
+} from './fixtures';
 import { EVENT_KEY } from './routes';
-import { expect, test } from './test';
+import { expect, loadedMain, test } from './test';
 
 /**
  * WEB-213: etkinlik ve kulüp ayrıntısının formları sayfayla değil, açılınca iner (`components/forms/lazy-form.tsx`).
@@ -97,3 +106,45 @@ for (const { name, path, open, form, submit } of FORMS) {
     await expect(focus).toBeFocused();
   });
 }
+
+/** Sayfa açılırken inen betikler (bağlantıların önden yükledikleri dahil) arasında zod'un çekirdeğini taşıyanlar. */
+async function zodChunks(page: Page, path: string): Promise<string[]> {
+  const scripts: Promise<string>[] = [];
+  page.on('response', (response) => {
+    if (response.request().resourceType() !== 'script') return;
+    scripts.push(response.text().then((code) => (code.includes('$ZodType') ? response.url() : '')));
+  });
+  await page.goto(path);
+  await loadedMain(page);
+  await page.waitForLoadState('networkidle');
+  expect(scripts.length, 'inen betikler görüldü').toBeGreaterThan(5);
+  return (await Promise.all(scripts)).filter((url) => url !== '');
+}
+
+/**
+ * WEB-218: panel kabuğu ve giriş sayfaları zod indirmez. Kaynak taraması `client-messages.test.ts`'te; burada
+ * paketleyicinin gerçekten indirdiği parçalara bakılır.
+ */
+for (const path of [
+  '/panel',
+  `/kulup/${CLUB_ID}`,
+  `/sirket/${COMPANY_ID}`,
+  `/universite/${UNIVERSITY_ID}`,
+  '/admin',
+]) {
+  test(`${path}: ilk açılışta zod inmez`, async ({ page }) => {
+    expect(await zodChunks(page, path)).toEqual([]);
+  });
+}
+
+test('saklanan sepet zod inmeden okunur; sepet sayfası zod’u indirir', async ({ page }) => {
+  await page.addInitScript(([key, value]) => window.sessionStorage.setItem(key!, value!), [
+    `koro.cart.v1.${COMPANY_ID}`,
+    JSON.stringify({ user_id: CART_USER_ID, lines: CART_LINES }),
+  ] as const);
+  expect(await zodChunks(page, `/sirket/${COMPANY_ID}`)).toEqual([]);
+  const count = tr.org.shell.cartCount.replace('{count}', String(CART_LINES.length));
+  await expect(page.getByRole('button', { name: count, exact: true })).toBeVisible();
+  // Formu olan sayfada iner: arama işareti zod'un sürümüyle eskirse bu satır düşer.
+  expect((await zodChunks(page, `/sirket/${COMPANY_ID}/sepet`)).length).toBeGreaterThan(0);
+});

@@ -1,5 +1,5 @@
+import { AUDIT_ACTION_RULE } from '@/lib/api/generated/contract-rules';
 import type { QueryOrgInputBody } from '@/lib/api/generated/model';
-import { queryOrgAuditEventsBodyActionRegExp } from '@/lib/api/generated/zod/audit/audit.zod';
 
 import type { SearchParams } from '@/features/org/list';
 
@@ -19,6 +19,8 @@ export const AUDIT_DEFAULT_DAYS = 30;
 export const AUDIT_MAX_DAYS = 366;
 export const AUDIT_TIME_ZONE = 'Europe/Istanbul';
 
+/** Sözleşmenin eylem adı kuralı; üretilmiş zod dosyasından alınmaz: süzgeç panel kabuğuyla iner (WEB-218). */
+const ACTION = new RegExp(AUDIT_ACTION_RULE.pattern);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -62,7 +64,7 @@ export function auditFilter(search: SearchParams, today: string): AuditFilter {
   const rawTo = one(search, TO_PARAM);
   const rawAction = one(search, ACTION_PARAM);
   const action =
-    rawAction && rawAction.length <= 100 && queryOrgAuditEventsBodyActionRegExp.test(rawAction)
+    rawAction && rawAction.length <= AUDIT_ACTION_RULE.max && ACTION.test(rawAction)
       ? rawAction
       : undefined;
   const end = dayNumber(today)!;

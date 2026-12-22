@@ -4,6 +4,8 @@
 //   - createUpload `x-koro-upload-rules` (BE-123)              → upload-rules.ts
 //   - sözleşme listeleri (BE-127): dışa aktarma taban sütunları `x-koro-export-base-fields`, dağıtım nedenleri
 //     `x-koro-failure-reasons`, sosyal bağlantı sınırı/ad deseni (`maxProperties`, `propertyNames`) → contract-rules.ts
+//   - panel kabuğunun zod'suz okuduğu sınırlar (WEB-218): sipariş satırları, sipariş anahtarı, denetim eylem adı
+//     → contract-rules.ts (Orval bunları yalnız zod'u içe aktaran dosyalara yazar)
 // YAML ayrıştırıcısı Orval'ın kendi bağımlılığı (js-yaml): Orval'ı çözen yerden yüklenir, ayrı bağımlılık eklenmez.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -115,6 +117,39 @@ const socialRule = {
     'UpdateClubInputBody.social_links propertyNames.pattern',
   ),
 };
+// Panel kabuğu her sayfada iner, zod'u taşımaz: sepet kutusu ve denetim süzgeci sınırlarını buradan okur (WEB-218).
+// Orval'ın Zod şemalarıyla eşitlik `contract-rules.test.ts`'te.
+const limits = (schema, names, what) =>
+  Object.fromEntries(
+    Object.entries(names).map(([name, keyword]) => [
+      name,
+      required(schema?.[keyword], `${what} ${keyword}`),
+    ]),
+  );
+const orderLinesRule = {
+  ...limits(
+    schemas.CreateOrderInputBody?.properties?.lines,
+    { max_lines: 'maxItems' },
+    'CreateOrderInputBody.lines',
+  ),
+  ...limits(
+    schemas.OrderLineBody?.properties?.quantity,
+    { quantity_min: 'minimum', quantity_max: 'maximum' },
+    'OrderLineBody.quantity',
+  ),
+};
+const orderKeyRule = limits(
+  spec.paths?.['/api/v1/orgs/{org_id}/orders']?.post?.parameters?.find(
+    ({ name }) => name === 'Idempotency-Key',
+  )?.schema,
+  { min: 'minLength', max: 'maxLength', pattern: 'pattern' },
+  'createOrder Idempotency-Key',
+);
+const auditActionRule = limits(
+  schemas.QueryOrgInputBody?.properties?.action,
+  { max: 'maxLength', pattern: 'pattern' },
+  'QueryOrgInputBody.action',
+);
 for (const problem of failureReasons) {
   if (!problems.some((p) => p.code === problem)) {
     throw new Error(`gen-contract: x-koro-failure-reasons kodu problems.json'da yok: ${problem}`);
@@ -122,7 +157,7 @@ for (const problem of failureReasons) {
 }
 write(
   'contract-rules.ts',
-  'api/openapi.yaml x-koro-export-base-fields, x-koro-failure-reasons, UpdateClubInputBody.social_links',
+  'api/openapi.yaml x-koro-export-base-fields, x-koro-failure-reasons, UpdateClubInputBody.social_links, createOrder, queryOrgAuditEvents',
   `import type { ProblemCode } from './problem-codes';
 
 /** createEventExport taban sütunları (belgesel; yanıt sütunları \`answers.<anahtar>\`, kural Go'da authz sonrası). */
@@ -133,6 +168,15 @@ export const FAILURE_REASONS = ${JSON.stringify(failureReasons, null, 2)} as con
 
 /** updateClub.social_links: en çok \`max\` bağlantı, ağ adı \`name_pattern\`. */
 export const SOCIAL_LINKS_RULE = ${JSON.stringify(socialRule, null, 2)} as const;
+
+/** createOrder.lines: satır sayısı ve satırın adedi. */
+export const ORDER_LINES_RULE = ${JSON.stringify(orderLinesRule, null, 2)} as const;
+
+/** createOrder \`Idempotency-Key\` başlığı. */
+export const ORDER_KEY_RULE = ${JSON.stringify(orderKeyRule, null, 2)} as const;
+
+/** queryOrgAuditEvents.action: eylem adı. */
+export const AUDIT_ACTION_RULE = ${JSON.stringify(auditActionRule, null, 2)} as const;
 `,
 );
 

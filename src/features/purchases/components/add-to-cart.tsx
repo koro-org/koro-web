@@ -14,7 +14,8 @@ import { FormMessageError } from '@/lib/forms/problem-fields';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { orgPanelPaths } from '@/lib/routes';
 
-import { CART_QUANTITY_MIN, cartQuantitySchema, findLine } from '../cart/model';
+import { CART_QUANTITY_MIN, findLine } from '../cart/model';
+import { cartQuantitySchema } from '../cart/order-schema';
 import { useCart } from '../cart/store';
 
 /**

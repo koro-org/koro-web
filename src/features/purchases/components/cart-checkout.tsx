@@ -41,13 +41,8 @@ import { formatMoney, formatRateBp } from '@/lib/money';
 import { orgPanelPaths } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
-import {
-  CART_QUANTITY_MAX,
-  CART_QUANTITY_MIN,
-  type CartLine,
-  cartOrderLinesSchema,
-  toOrderLineInputs,
-} from '../cart/model';
+import { CART_QUANTITY_MAX, CART_QUANTITY_MIN, type CartLine } from '../cart/model';
+import { cartOrderLinesSchema, toOrderLineInputs } from '../cart/order-schema';
 import { cartQuoteRequest, type QuotedLine, quotedLines, useCartQuote } from '../cart/quote';
 import { cartStore, useCart } from '../cart/store';
 import { LineAmountItems } from './amounts';
