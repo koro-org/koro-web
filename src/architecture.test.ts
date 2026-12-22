@@ -317,6 +317,28 @@ describe('mimari', () => {
     expect(offenders.map(({ path }) => path)).toEqual([]);
   });
 
+  it('iskelet altındaki oturumlu sayfa tek parça gelir: guard…Page ya da wholePage (WEB-220)', () => {
+    // Yoksa JavaScript'siz okurda geç gelen bağlantı ve satırlar gizli kalır (`components/shell/arrive-whole.tsx`).
+    const under = (path: string, dirs: ReadonlySet<string>) => {
+      for (let dir = dirname(path); dir !== '.'; dir = dirname(dir)) if (dirs.has(dir)) return true;
+      return false;
+    };
+    const loadingDirs = new Set(
+      files.filter(({ path }) => path.endsWith('/loading.tsx')).map(({ path }) => dirname(path)),
+    );
+    const pages = files.filter(
+      ({ path }) =>
+        /^app\/\[locale\]\/\((app|org|admin)\)\/.*\/page\.tsx$/.test(path) &&
+        under(path, loadingDirs),
+    );
+    expect(pages.length).toBeGreaterThan(40);
+    const offenders = pages.filter(
+      ({ text }) =>
+        !/\bguard\w*Page\(|^export default wholePage\(Page\);$|\bredirect\(/m.test(text),
+    );
+    expect(offenders.map(({ path }) => path)).toEqual([]);
+  });
+
   it('iskeletin <main>’i aria-busy taşır: yüklenmiş sayfadan ayırt edilir (WEB-199)', () => {
     const skeletons = files.flatMap(({ path, text }) => {
       const parts = path.endsWith('/loading.tsx')

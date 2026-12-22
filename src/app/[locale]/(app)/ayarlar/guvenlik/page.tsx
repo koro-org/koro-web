@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { AyarKarti, AyarMetni } from '@/features/me/components/site-page';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -24,7 +25,7 @@ import {
 
 export const generateMetadata = titleMetadata('settings.sections.security.title');
 
-export default async function Page({ params }: LocaleParams) {
+async function Page({ params }: LocaleParams) {
   await initLocale(params);
   const [t, me, sessions, events] = await Promise.all([
     getTranslations('settings'),
@@ -48,3 +49,5 @@ export default async function Page({ params }: LocaleParams) {
     </SettingsPage>
   );
 }
+
+export default wholePage(Page);

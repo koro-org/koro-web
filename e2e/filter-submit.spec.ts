@@ -1,5 +1,3 @@
-import type { Page } from '@playwright/test';
-
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import { COMPANY_ID } from './fixtures';
@@ -15,19 +13,6 @@ const S = tr.company.insights.sonuclar;
 const C = tr.company.calendar.filter;
 
 test.use({ signedIn: true, viewport: { width: 1280, height: 900 } });
-
-/**
- * Panel sayfası `loading.tsx`/`Suspense` ile akar: içerik gizli kapta (`<div hidden id="S:…">`) gelir ve yerine betik
- * koyar; JS'siz okur bu sayfalarda yükleniyor görünümünde kalır (WEB-195'ten önce de böyleydi). Formun kendisini
- * JS'siz sınamak için kaplar burada açılır.
- */
-async function revealStreamed(page: Page) {
-  await page.evaluate(() => {
-    for (const node of document.querySelectorAll('div[hidden][id^="S:"]')) {
-      node.removeAttribute('hidden');
-    }
-  });
-}
 
 const FILTERS = [
   { path: RESULTS, form: S.donem, field: S.donem, param: 'donem', value: '90', submit: S.uygula },
@@ -67,9 +52,8 @@ for (const { path, form: name, field, param, value, submit } of FILTERS) {
 
     test(`${label}: "Uygula" görünür ve gönderir`, async ({ page }) => {
       await page.goto(path);
-      await revealStreamed(page);
-      // Başlık satırı da akar (`PanelBaslik` yedeği formu bir kez daha taşır): kaplar açılınca iki kopya var, biri yeter.
-      const form = page.locator(`form[aria-label="${name}"]`).first();
+      // İçerik geç gelse de formuyla birlikte görünür (WEB-220).
+      const form = page.locator(`form[aria-label="${name}"]`);
       await form.getByLabel(field, { exact: true }).selectOption(value);
       // Playwright rol seçicisi `<noscript>`'i atlar; JS kapalıyken içerik DOM'dadır ve görünür.
       await form.locator('noscript button[type="submit"]').click();

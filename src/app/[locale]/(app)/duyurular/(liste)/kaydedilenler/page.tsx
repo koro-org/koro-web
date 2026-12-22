@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { BosDurum } from '@/components/koro/bos-durum';
+import { wholePage } from '@/components/shell/whole-page';
 import { PostList } from '@/features/feed/components/post-list';
 import { readMineList } from '@/features/me/list';
 import { appTitle } from '@/features/me/metadata';
@@ -19,7 +20,7 @@ export const generateMetadata = appTitle('savedPosts');
  * Duyurular › Kaydedilenler (koro-design B10 `adim=kaydedilen`, WEB-111; `listMySavedPosts`). Kaydı kaldırılan gönderi
  * sayfa yenilenince listeden çıkar. Tür çipleri yok: uç tür süzgeci almaz.
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor } = await readMineList(props);
   const [t, page] = await Promise.all([
     getTranslations('feed'),
@@ -36,3 +37,5 @@ export default async function Page(props: ListPageProps) {
     </>
   );
 }
+
+export default wholePage(Page);

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { BosDurum } from '@/components/koro/bos-durum';
+import { wholePage } from '@/components/shell/whole-page';
 import { KulupSatiri, KulupSatirlari } from '@/features/follows/components/kulup-satiri';
 import { EylemDugmesi } from '@/features/me/components/eylem-dugmesi';
 import { PAGE_SIZE, readMineList } from '@/features/me/list';
@@ -20,7 +21,7 @@ export const generateMetadata = appTitle('mutes');
  * Kulüplerim › Sessize alınan (koro-design B22, WEB-111; `listMyMutes`): sessizdeki kuruluşun gönderileri akışta
  * görünmez, sayfası okunur kalır. "Sesi aç" onaysız (geri alınabilir), sonucu kısa bildirim söyler.
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor } = await readMineList(props);
   const [t, page] = await Promise.all([
     getTranslations('follows'),
@@ -51,3 +52,5 @@ export default async function Page(props: ListPageProps) {
     </>
   );
 }
+
+export default wholePage(Page);

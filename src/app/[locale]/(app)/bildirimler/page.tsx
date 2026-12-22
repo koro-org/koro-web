@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { EylemDugmesi } from '@/features/me/components/eylem-dugmesi';
 import { SAYFA_GENISLIGI, SayfaBasligi, SayfaUst } from '@/features/me/components/site-page';
 import { PAGE_SIZE, readMineList } from '@/features/me/list';
@@ -24,7 +25,7 @@ export const generateMetadata = appTitle('notifications');
  * kulübün bildirimi kapalıysa "Bildirimleri yönet". Takipler yalnız ilk sayfa boşken okunur. Yükleniyor ve hata
  * hâlleri segmentin `loading.tsx`/`error.tsx`'inde. Oturumsuz okur proxy'de girişe döner (`?next=`).
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor } = await readMineList(props);
   const [t, page] = await Promise.all([
     getTranslations('notifications'),
@@ -53,3 +54,5 @@ export default async function Page(props: ListPageProps) {
     </main>
   );
 }
+
+export default wholePage(Page);

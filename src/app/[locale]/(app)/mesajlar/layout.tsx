@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
 import { IskeletListesi } from '@/components/koro/iskelet';
+import { ArriveWhole } from '@/components/shell/arrive-whole';
 import { Inbox } from '@/features/messages/components/inbox';
 import { MessagesLayout } from '@/features/messages/components/messages-layout';
 import { initLocale, type LocaleParams } from '@/i18n/server';
@@ -28,7 +29,9 @@ export default async function Layout({ children, params }: LocaleParams & { chil
               />
             }
           >
-            <Inbox />
+            <ArriveWhole>
+              <Inbox />
+            </ArriveWhole>
           </Suspense>
         }
       >

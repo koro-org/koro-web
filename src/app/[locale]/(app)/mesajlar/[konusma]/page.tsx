@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { ME_SURFACE } from '@/features/conversations/api';
 import { MESSAGE_PAGE_SIZE } from '@/features/conversations/model';
 import { KoroDurum } from '@/features/me/components/site-page';
@@ -31,7 +32,7 @@ export const generateMetadata = appTitle('conversation');
  * `/mesajlar/<talep>` (WEB-111 öncesi) burada konuşma olarak bulunmazsa talep olarak sorulur ve talebin yeni adresine
  * yönlenir; ikisi de yoksa 404 (başkasının konuşması da).
  */
-export default async function Page({ params }: Props) {
+async function Page({ params }: Props) {
   const locale = await initLocale(params);
   const { konusma } = await params;
   if (!isUuid(konusma)) notFound();
@@ -68,3 +69,5 @@ export default async function Page({ params }: Props) {
     </article>
   );
 }
+
+export default wholePage(Page);

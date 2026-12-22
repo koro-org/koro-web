@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { ArriveWhole } from '@/components/shell/arrive-whole';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
@@ -109,7 +110,9 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
       {/* Öneri ucu yalnız doğrulanmış öğrenciye açık (diğerine Go 403); ipucu yalnız gereksiz isteği önler. */}
       {me.student.status === 'verified' ? (
         <Suspense fallback={<div hidden data-uzunluk="belirsiz" />}>
-          <ForYou />
+          <ArriveWhole>
+            <ForYou />
+          </ArriveWhole>
         </Suspense>
       ) : null}
       <nav aria-labelledby="dashboard-links">

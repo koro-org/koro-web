@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { BosDurum } from '@/components/koro/bos-durum';
+import { wholePage } from '@/components/shell/whole-page';
 import { buttonVariants } from '@/components/ui/button';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -32,7 +33,7 @@ const STAFF_LIMIT = 10;
  * yaklaşan etkinlikler Yaklaşan'ın başında "Görevlerim" listesidir (`listMyStaffEvents`); ilk 10'dan fazlası
  * "Tüm görevlerimi gör" ile görevli sayfasındadır (WEB-176, K11).
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor, flag } = await readMineList(props);
   const past = flag(PAST_PARAM);
   const query: Record<string, string> = past ? { [PAST_PARAM]: '1' } : {};
@@ -91,3 +92,5 @@ export default async function Page(props: ListPageProps) {
     </main>
   );
 }
+
+export default wholePage(Page);

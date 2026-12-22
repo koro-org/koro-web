@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { SettingsPage } from '@/features/settings/components/settings-page';
 import { notFound } from 'next/navigation';
 
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props) {
  * Veri talebinin ayrıntısı ve DPO'nun yanıtı. Biçimsiz kimlik için Go'ya gidilmez; başkasının talebi Go'da 404 →
  * sayfa yok.
  */
-export default async function Page({ params }: Props) {
+async function Page({ params }: Props) {
   const { talep } = await params;
   await initLocale(params);
   if (!isUuid(talep)) notFound();
@@ -58,3 +59,5 @@ export default async function Page({ params }: Props) {
     </SettingsPage>
   );
 }
+
+export default wholePage(Page);
