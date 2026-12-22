@@ -13,7 +13,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <>
       <PublicHeader />
-      <PageContainer footer className="flex-1">
+      <PageContainer footer area="genel" className="flex-1">
         {children}
       </PageContainer>
       <SiteFooter />

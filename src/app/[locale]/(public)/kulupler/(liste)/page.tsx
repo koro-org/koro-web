@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound, unstable_rethrow } from 'next/navigation';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { ClubListCard } from '@/features/clubs/components/club-list-card';
 import { loadClubList } from '@/features/clubs/data';
 import { CLUB_FILTER_PARAMS, readClubFilters } from '@/features/clubs/filters';
@@ -58,7 +59,7 @@ export const generateMetadata = (props: ListPageProps) =>
  * hatasında yerinde "Yüklenemedi." + Tekrar dene; üniversite dizini okunamazsa yalnız üniversite seçicisi düşer.
  * Sonuç sayısı yalnız liste baştan sona okunduysa yazılır (`knownTotal`): yanıtta toplam yok.
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor, search } = await readListPage(props);
   // Sahiplenme süzgeci herkese açık yüzde yok (prototip); eski `?sahiplenme=` adresi süzgeçsiz açılır.
   const { q, university_id, category } = readClubFilters(search);
@@ -155,3 +156,5 @@ export default async function Page(props: ListPageProps) {
     </main>
   );
 }
+
+export default wholePage(Page);

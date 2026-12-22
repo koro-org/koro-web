@@ -495,21 +495,23 @@
    * JavaScript kapalıyken geç gelen parçalar (WEB-196, WEB-220): `loading.tsx`/`<Suspense>` içeriği `<body>`'nin sonunda
    * gizli gelir (`S:n` kutusu) ve yerine betik koyar; betik yoksa yalnız iskelet görünürdü. İskelet gizlenir. Kabuğun
    * sarmalayıcıları kutusuz kalır (`display: contents`): kutular kabuğun içeriğiyle aynı akışa girer, sayfa (`main`)
-   * doğru yerinde, öteki parçalar altında açılır. Sayfanın içi `ArriveWhole` ile tek parçadır. Public sayfalarda yalnız
-   * `main` açılır: orada yedek görünüm bilerek kalır (oturumsuz bağlantılar, WEB-151). `S:` React'in iç adı; denetim
-   * `e2e/no-script.spec.ts`. `!important`: `[hidden]`'ı ve kabuğun yerleşim sınıflarını (sonraki katman) yener.
+   * doğru yerinde, öteki parçalar altında açılır. Sayfanın içi `ArriveWhole` ile tek parçadır. Genel sayfada (WEB-225)
+   * yalnız `main` ve içerik bölümü (`LateSection`, `data-gec`) açılır: oturum deliklerinde yedek görünüm bilerek kalır
+   * (oturumsuz bağlantılar, WEB-151). `S:` React'in iç adı; denetim `e2e/no-script.spec.ts`. `!important`: `[hidden]`'ı
+   * ve kabuğun yerleşim sınıflarını (sonraki katman) yener.
    */
   @media (scripting: none) {
     body > [hidden][id^='S:']:has(> main) {
       display: block !important;
       padding: 1.5rem 1rem;
     }
-    :is([data-density='panel'], [data-kisisel-alan], [id^='S:'])
+    :is([data-density='panel'], [data-alan='kisisel'], [id^='S:'])
       :is(main[aria-busy='true'], [data-slot='iskelet'], [data-uzunluk='belirsiz']),
-    div:has(> main[aria-busy='true']):is([data-density='panel'] *, [data-kisisel-alan]) {
+    div:has(> main[aria-busy='true']):is([data-density='panel'] *, [data-alan]),
+    [data-gec-yedek] {
       display: none !important;
     }
-    body:has([data-density='panel'], [data-kisisel-alan]) {
+    body:has([data-density='panel'], [data-alan='kisisel']) {
       > [hidden]:is([id^='S:'], :has(> [id^='S:'], > tbody > [id^='S:'])) {
         display: block !important;
         order: 2;
@@ -519,22 +521,81 @@
           order: 1;
         }
       }
-      > div:has([data-density='panel'] > div > aside, > [data-kisisel-alan]),
+      > div:has([data-density='panel'] > div > aside, > [data-alan='kisisel']),
       [data-density='panel']:has(> div > aside),
       [data-density='panel'] > div:has(> aside),
       [data-density='panel'] > div > aside + div {
         display: contents !important;
       }
     }
-    body:has([data-kisisel-alan]) {
+    body:has([data-alan='kisisel']) {
       > [hidden]:is([id^='S:'], :has(> [id^='S:'], > tbody > [id^='S:'])) {
         @apply koro-kap;
       }
-      [data-kisisel-alan] {
+      [data-alan='kisisel'] {
         flex: none !important;
       }
-      [data-kisisel-alan] ~ * {
+      [data-alan='kisisel'] ~ * {
         order: 3;
+      }
+    }
+    body:has(> [hidden][id^='S:'] > :is(main, [data-gec])):has([data-alan='genel']) {
+      > [hidden][id^='S:']:has(> :is(main, [data-gec])) {
+        @apply koro-kap;
+        display: block !important;
+        &:has(> main) {
+          padding-block: 1.5rem 0;
+        }
+        &:has(> [data-gec='2']) {
+          order: 2;
+        }
+        &:has(> [data-gec='3']) {
+          order: 3;
+        }
+        &:has(> [data-gec='4']) {
+          order: 4;
+        }
+        &:has(> [data-gec='5']) {
+          order: 5;
+        }
+      }
+      > div:has(> [data-alan]) {
+        display: contents !important;
+      }
+      [data-alan] {
+        flex: none !important;
+        ~ * {
+          order: 9;
+        }
+      }
+      /* Bölümün altında kalan içerik (`data-gec-ardi`) varsa `main` de kutusuzdur: çocukları aynı akışta sıralanır. */
+      &:has(> [hidden] > [data-gec]):has(main > [data-gec-ardi]) {
+        [data-alan],
+        main:has(> [data-gec-ardi]) {
+          display: contents !important;
+        }
+        main:has(> [data-gec-ardi]) > :not(script) {
+          width: calc(100% - 2 * var(--kenar));
+          max-width: var(--kap-en);
+          margin-inline: auto;
+        }
+        main > [data-gec-ardi] {
+          order: 8;
+        }
+      }
+      /* Ana sayfada "Bu hafta"nın başlığı kabukta, günleri parçada: alt boşluk günlerin altına geçer. Çipler kendi
+         kabını süzer, günler kabın dışında açılınca işlemez. */
+      section:has(> [data-gec-yedek]) {
+        padding-bottom: 0 !important;
+      }
+      > [hidden]:has(> .koro-hafta-suzgec) {
+        padding-bottom: 3rem;
+      }
+      section:has(> [data-gec-yedek]) fieldset {
+        display: none !important;
+      }
+      > [hidden] [data-bos~='bu-hafta'] {
+        display: block !important;
       }
     }
     @media (width >= 64rem) {

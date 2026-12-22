@@ -1,3 +1,4 @@
+import { wholePage } from '@/components/shell/whole-page';
 import {
   legalPage,
   legalPageMetadata,
@@ -7,6 +8,8 @@ import {
 export const generateMetadata = (props: LegalPageProps) => legalPageMetadata(props, 'terms_of_use');
 
 /** Kullanım koşulları: oturumsuz okur için yürürlükteki sürüm (WEB-073). */
-export default function Page(props: LegalPageProps) {
+function Page(props: LegalPageProps) {
   return legalPage(props, 'terms_of_use');
 }
+
+export default wholePage(Page);

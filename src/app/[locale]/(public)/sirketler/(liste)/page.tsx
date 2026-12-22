@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound, unstable_rethrow } from 'next/navigation';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { CompanyRow } from '@/features/companies/components/company-row';
 import { SectorFilter } from '@/features/companies/components/sector-filter';
 import { loadCompanyCities, loadCompanyList, loadCompanySectors } from '@/features/companies/data';
@@ -42,7 +43,7 @@ export const generateMetadata = (props: ListPageProps) =>
  * `sector_code`), ad sırası. Takip ve şirket kaydı listede yok (prototip; takip şirket sayfasında, kayıt "Şirketler
  * için" sayfasında).
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { locale, cursor, search } = await readListPage(props);
   // Katalog süzgeçten önce: bilinmeyen sektör Go'ya gitmez. Okunamazsa sektör süzgeci ve adları düşer, liste açılır.
   const sectors = await loadCompanySectors(locale).catch((err: unknown) => {
@@ -142,3 +143,5 @@ export default async function Page(props: ListPageProps) {
     </main>
   );
 }
+
+export default wholePage(Page);

@@ -11,6 +11,7 @@ import {
   bosCipler,
 } from '@/components/koro/hafta-cipleri';
 import { KoroIsaretKontur } from '@/components/koro/koro-isaret';
+import { LateSection } from '@/components/shell/late-section';
 import { buttonVariants } from '@/components/ui/button';
 import { FOR_CLUBS_PATH, FOR_COMPANIES_PATH } from '@/features/audiences/paths';
 import { loadClubList } from '@/features/clubs/data';
@@ -96,25 +97,34 @@ export async function HomePage({
             className={cn(MORE_LINK, 'col-start-2 row-start-1 justify-self-end md:col-start-3')}
           />
         </div>
-        <Suspense fallback={<SectionLoading label={tEvents('loading')} />}>
+        <LateSection
+          order={1}
+          // Çiplerin süzdüğü kap; belgenin sonuna düşerse de boş durumlar gizli kalır.
+          className="koro-hafta-suzgec"
+          fallback={
+            <div data-gec-yedek="">
+              <SectionLoading label={tEvents('loading')} />
+            </div>
+          }
+        >
           <ThisWeek now={now} />
-        </Suspense>
+        </LateSection>
       </section>
 
-      <Suspense fallback={null}>
+      <LateSection order={2} fallback={null}>
         <ForYou />
-      </Suspense>
-      <Suspense fallback={null}>
+      </LateSection>
+      <LateSection order={3} fallback={null}>
         <CampusPosts />
-      </Suspense>
-      <Suspense fallback={null}>
+      </LateSection>
+      <LateSection order={4} fallback={null}>
         <Clubs />
-      </Suspense>
-      <Suspense fallback={null}>
+      </LateSection>
+      <LateSection order={5} fallback={null}>
         <Universities />
-      </Suspense>
+      </LateSection>
 
-      <section aria-label={t('band.label')} className={SECTION}>
+      <section aria-label={t('band.label')} data-gec-ardi="" className={SECTION}>
         <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 md:gap-5">
           <li className="flex">
             <Yonlendirme

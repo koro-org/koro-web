@@ -1,13 +1,13 @@
 import { getTranslations } from 'next-intl/server';
 
 import { MapPinIcon } from 'lucide-react';
-import { Suspense } from 'react';
 
 import { BosDurum } from '@/components/koro/bos-durum';
 import { dayKey } from '@/components/koro/dates';
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
 import { bosCipler, HaftaBaglantilari, HaftaCipleri } from '@/components/koro/hafta-cipleri';
 import { KulupBasligi } from '@/components/koro/kulup-basligi';
+import { LateSection } from '@/components/shell/late-section';
 import { ClubListCard } from '@/features/clubs/components/club-list-card';
 import { AGENDA_TIME_ZONE, groupByDay } from '@/features/events/agenda';
 import { EventDays } from '@/features/events/components/event-agenda';
@@ -101,9 +101,10 @@ export async function UniversityProfile({
         }
       />
 
-      <Suspense
+      <LateSection
+        order={1}
         fallback={
-          <section aria-labelledby="uni-yaklasan" className={FIRST_SECTION}>
+          <section aria-labelledby="uni-yaklasan" data-gec-yedek="" className={FIRST_SECTION}>
             <h2 id="uni-yaklasan" className={SECTION_TITLE}>
               {t('upcoming')}
             </h2>
@@ -117,10 +118,10 @@ export async function UniversityProfile({
           now={now}
           more={{ pathname: EVENTS_PATH, query: campusQuery }}
         />
-      </Suspense>
+      </LateSection>
 
       {clubs.items.length > 0 ? (
-        <section aria-labelledby="uni-kulup" className={SECTION}>
+        <section aria-labelledby="uni-kulup" data-gec-ardi="" className={SECTION}>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <h2 id="uni-kulup" className={cn(SECTION_TITLE, 'mb-0')}>
               {t('clubsTitle')}
@@ -145,7 +146,7 @@ export async function UniversityProfile({
       ) : null}
 
       {groups.length > 0 ? (
-        <details className="group mb-4">
+        <details data-gec-ardi="" className="group mb-4">
           <summary className="inline-flex min-h-13 cursor-pointer list-none items-center gap-3 rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             <h2 className="my-0 text-[17px] leading-6 font-bold tracking-normal">
               {t('facultiesTitle')}
