@@ -40,6 +40,10 @@ export const DEMO = {
   unclaimedClubRep: 'demo.temsilci3@example.test',
   /** Platform yöneticisi: demo parolası yok (06 H-66); parola sıfırlama + TOTP ile açılır. */
   admin: 'demo.yonetici1@example.test',
+  /** İkinci platform yöneticisi: yalnız 17 kullanır (öteki dosyaların yöneticisiyle TOTP adımı çakışmasın). */
+  admin2: 'demo.yonetici2@example.test',
+  /** Veri koruma sorumlusu (KVKK talepleri): parola sıfırlama + TOTP ile açılır. */
+  dpo: 'demo.kvkk@example.test',
   /** Finans yöneticileri (dört göz için iki kişi; WEB-060): yöneticiler gibi parola sıfırlama + TOTP ile açılır. */
   finance1: 'demo.finans1@example.test',
   finance2: 'demo.finans2@example.test',

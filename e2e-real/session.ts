@@ -43,9 +43,7 @@ export async function signIn(
   const state = accountState(email);
   await page.goto('/giris');
   const main = mainOf(page);
-  await main.getByLabel(tr.auth.fields.email, { exact: true }).fill(email);
-  await main.getByLabel(tr.auth.fields.password, { exact: true }).fill(passwordOf(email));
-  await main.getByRole('button', { name: tr.auth.login.submit, exact: true }).click();
+  await submitLogin(page, email);
   if (state.totpSecret) {
     await expect(main.getByRole('heading', { name: tr.auth.mfa.title })).toBeVisible();
     const { code, step } = await freshTotp(state.totpSecret, state.lastStep);
@@ -55,6 +53,14 @@ export async function signIn(
   }
   await page.waitForURL((url) => !/\/giris\/?$/.test(url.pathname), { timeout: 30_000 });
   if (acceptTerms) await acceptTermsIfAsked(page);
+}
+
+/** Açık giriş formunu (`/giris`, davet sayfası) doldurup gönderir; sonrası çağıranın. */
+export async function submitLogin(page: Page, email: string): Promise<void> {
+  const main = mainOf(page);
+  await main.getByLabel(tr.auth.fields.email, { exact: true }).fill(email);
+  await main.getByLabel(tr.auth.fields.password, { exact: true }).fill(passwordOf(email));
+  await main.getByRole('button', { name: tr.auth.login.submit, exact: true }).click();
 }
 
 /** Yeniden kabul kapısı (`TermsGate`) panelde görünüyorsa kutuyu işaretleyip kabul eder. */
@@ -73,16 +79,18 @@ export async function acceptTerms(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: tr.terms.gate.title })).toBeHidden();
 }
 
-/** Tarayıcının içinden aynı origin Go çağrısı (sayfa bu origin'de olmalı). 2xx dışında hata fırlatır. */
-export async function api<T = unknown>(
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+/** Tarayıcının içinden aynı origin Go çağrısı (sayfa bu origin'de olmalı); yanıt olduğu gibi (ret beklenen çağrılar). */
+export async function apiResponse(
   page: Page,
-  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  method: Method,
   path: string,
   body?: unknown,
   { idempotent = false }: { idempotent?: boolean } = {},
-): Promise<T> {
+): Promise<{ status: number; text: string }> {
   if (!page.url().startsWith(BASE_URL)) await page.goto('/');
-  const result = await page.evaluate(
+  return page.evaluate(
     async ({ method, path, body, idempotent }) => {
       const headers: Record<string, string> = {
         Accept: 'application/json, application/problem+json',
@@ -100,6 +108,17 @@ export async function api<T = unknown>(
     },
     { method, path, body, idempotent },
   );
+}
+
+/** `apiResponse`, 2xx dışında hata fırlatır; gövdeyi çözer. */
+export async function api<T = unknown>(
+  page: Page,
+  method: Method,
+  path: string,
+  body?: unknown,
+  options?: { idempotent?: boolean },
+): Promise<T> {
+  const result = await apiResponse(page, method, path, body, options);
   if (result.status < 200 || result.status >= 300) {
     throw new Error(`${method} ${path}: HTTP ${result.status} ${result.text.slice(0, 500)}`);
   }
@@ -133,9 +152,14 @@ export function passwordOf(email: string): string {
 /**
  * MFA isteyen rol (şirket sahibi, platform yöneticisi; 03 k-mfa) için oturum: hesapta TOTP yoksa önce parolayla
  * girilir, TOTP kaydedilip onaylanır (sır yalnız durum dosyasında), cookie'ler silinir ve TOTP adımıyla yeniden
- * girilir (oturum MFA doğrulanmış olur).
+ * girilir (oturum MFA doğrulanmış olur). `relogin: false`: TOTP bu çağrıda kurulduysa yeniden girilmez; Go onayda o
+ * oturumu da doğrulanmış sayar (`MarkSessionMFA`), sonraki TOTP adımı (≤ 30 sn) beklenmez.
  */
-export async function signInWithMfa(page: Page, email: string): Promise<void> {
+export async function signInWithMfa(
+  page: Page,
+  email: string,
+  { relogin = true }: { relogin?: boolean } = {},
+): Promise<void> {
   if (!accountState(email).totpSecret) {
     await signIn(page, email);
     const password = passwordOf(email);
@@ -145,6 +169,7 @@ export async function signInWithMfa(page: Page, email: string): Promise<void> {
     const { code, step } = await freshTotp(enrolment.secret_base32, undefined);
     await api(page, 'POST', '/api/v1/me/mfa/totp/confirm', { code, reauth: { password } });
     rememberAccount(email, { totpSecret: enrolment.secret_base32, lastStep: step });
+    if (!relogin) return;
     await page.context().clearCookies();
   }
   await signIn(page, email);
@@ -204,9 +229,13 @@ export async function confirmSignupDetailsIfAsked(page: Page): Promise<void> {
  * Platform personeli (yönetici, finans) için MFA'lı oturum: hesap bu koşuda henüz açılmadıysa (durum dosyasında parola
  * yok) önce parola sıfırlanır, sonra `signInWithMfa`. Önceki bir dosya hesabı açtıysa yalnız giriş yapılır.
  */
-export async function signInStaff(page: Page, email: string): Promise<void> {
+export async function signInStaff(
+  page: Page,
+  email: string,
+  options?: { relogin?: boolean },
+): Promise<void> {
   if (!accountState(email).password) await resetPassword(page, email);
-  await signInWithMfa(page, email);
+  await signInWithMfa(page, email, options);
 }
 
 /**
@@ -221,7 +250,13 @@ export async function reauthTotp(email: string): Promise<string> {
   return code;
 }
 
-export type Persona = 'student' | 'company';
+export type Persona = 'student' | 'company' | 'university';
+
+const PERSONA_ADDRESS: Record<Persona, string> = {
+  student: 'ogrenci',
+  company: 'sirket',
+  university: 'universite',
+};
 
 /** Yeni öğrenci hesaplarının doğum tarihi. */
 const BIRTH_DATE = '2003-05-20';
@@ -234,8 +269,7 @@ export const NEW_ACCOUNT_NAME = { first: 'Deniz', last: 'Yılmaz' } as const;
  * kayıt doğrulama e-postası üretmez (Go adresin varlığını sızdırmaz).
  */
 export function accountEmail(persona: Persona, label?: string): string {
-  const who = persona === 'student' ? 'ogrenci' : 'sirket';
-  return `gercek.${who}${label ? `.${label}` : ''}.${RUN}@example.test`;
+  return `gercek.${PERSONA_ADDRESS[persona]}${label ? `.${label}` : ''}.${RUN}@example.test`;
 }
 
 /**

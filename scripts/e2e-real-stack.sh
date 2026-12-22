@@ -40,7 +40,7 @@ image() {
 }
 
 up() {
-  rm -f "$READY_FILE" "$WEB_DIR/e2e-real/.state.json"
+  rm -rf "$READY_FILE" "$WEB_DIR/e2e-real/.state"
   # Yarıda kalırsa (set -e) bekleyen `wait` hemen düşsün.
   trap '[[ -f $READY_FILE ]] || echo fail >"$READY_FILE"' EXIT
   : "${KORO_API_WEB_KEY:?KORO_API_WEB_KEY gerekli}" "${KORO_REVALIDATE_SECRET:?KORO_REVALIDATE_SECRET gerekli}"
