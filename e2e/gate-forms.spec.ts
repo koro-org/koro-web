@@ -17,6 +17,11 @@ import { expect, test } from './test';
  */
 test.use({ signedIn: true });
 
+// Test bitince süren `stopChunk` okumasının yanıtı sayfayla kapanır; o hata bu testi ya da sıradakini düşürmesin
+// (WEB-222). Test sürerken oluşan hata yine düşürür. Ortak fikstürde değil: orada `route.fallback()` ile API
+// taklidine inmiş istekler de bırakılır ve taklidin yanıtı "Route is already handled" verir.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 const CHUNKS = '**/_next/static/chunks/**';
 const main = (page: Page) => page.locator('main#main');
 const accountMenu = (page: Page) =>
@@ -74,7 +79,11 @@ const GATES: Gate[] = [
   },
 ];
 
-/** Yalnız `marker` geçen (`except` geçmeyen) betik parçalarını durdurur; ötekiler olağan iner. */
+/**
+ * Yalnız `marker` geçen (`except` geçmeyen) betik parçalarını durdurur; ötekiler olağan iner. `resume` sonraki
+ * istekleri serbest bırakır. Yakalayıcı `page.unroute` ile kaldırılmaz: kaldırılırsa süren okuması test bitince
+ * susturulamaz (WEB-222).
+ */
 async function stopChunk(
   page: Page,
   marker: string,
@@ -82,7 +91,9 @@ async function stopChunk(
   except?: string,
 ) {
   const stopped: string[] = [];
+  let stopping = true;
   await page.route(CHUNKS, async (route) => {
+    if (!stopping) return route.fallback();
     const response = await route.fetch();
     const code = await response.text();
     if (!code.includes(marker) || (except && code.includes(except))) {
@@ -91,7 +102,10 @@ async function stopChunk(
     stopped.push(new URL(route.request().url()).pathname);
     return stop(route);
   });
-  return stopped;
+  const resume = () => {
+    stopping = false;
+  };
+  return { stopped, resume };
 }
 
 async function signIn(page: Page, value: string) {
@@ -124,7 +138,7 @@ for (const { name, session, marker, path, behind, title, exempt, form } of GATES
     page,
   }) => {
     await signIn(page, session);
-    const stopped = await stopChunk(page, marker, (route) => route.abort());
+    const { stopped, resume } = await stopChunk(page, marker, (route) => route.abort());
     await page.goto(path);
     const covered = async () => {
       await expect(main(page)).toHaveCount(1);
@@ -153,7 +167,7 @@ for (const { name, session, marker, path, behind, title, exempt, form } of GATES
     ).toBeVisible();
     await page.keyboard.press('Escape');
 
-    await page.unroute(CHUNKS);
+    resume();
     await retry(main(page)).press('Enter');
     await expect(form(page)).toBeVisible();
     await expect(main(page).getByRole('alert')).toHaveCount(0);
@@ -170,12 +184,12 @@ for (const { name, session, marker, path, behind, title, exempt, form } of GATES
     await page.goto(exempt.path);
     await expect(page.getByRole('note').first()).toBeVisible();
     await page.waitForLoadState('networkidle');
-    await stopChunk(page, marker, (route) => route.abort());
+    const { resume } = await stopChunk(page, marker, (route) => route.abort());
     await page.getByRole('note').getByRole('link', { name: exempt.link, exact: true }).click();
     await page.waitForURL(`**${exempt.to}`);
     await expect(main(page).getByRole('alert')).toContainText(tr.errors.network);
     await expect(page.getByRole('heading', { name: behind, exact: true })).toHaveCount(0);
-    await page.unroute(CHUNKS);
+    resume();
     await retry(main(page)).press('Enter');
     await expect(form(page)).toBeVisible();
   });
@@ -187,7 +201,7 @@ for (const { name, session, marker, path, behind, title, exempt, form } of GATES
     await signIn(page, session);
     let release = () => {};
     const arrived = new Promise<void>((resolve) => (release = resolve));
-    const stopped = await stopChunk(page, marker, async (route) => {
+    const { stopped } = await stopChunk(page, marker, async (route) => {
       await arrived;
       await route.fallback();
     });
@@ -214,7 +228,7 @@ test('telefon bölümü inemezse yalnız o bölüm düşer: koşul kabulü çal�
 }) => {
   await signIn(page, TERMS_SESSION_VALUE);
   // Örtülen güvenlik sayfasının kendi parçası da telefon bölümünü taşır; o iner, yalnız kapınınki durur.
-  const stopped = await stopChunk(
+  const { stopped, resume } = await stopChunk(
     page,
     'security.phone',
     (route) => route.abort(),
@@ -236,7 +250,7 @@ test('telefon bölümü inemezse yalnız o bölüm düşer: koşul kabulü çal�
   ).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await page.unroute(CHUNKS);
+  resume();
   await retry(main(page)).press('Enter');
   await expect(phone).toBeVisible();
   await expect(rest).toHaveCount(0);
