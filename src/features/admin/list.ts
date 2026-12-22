@@ -1,4 +1,4 @@
-import { AdminListUniversitiesQueryParams } from '@/lib/api/generated/zod/directory/directory.zod';
+import { AdminListUniversitiesState } from '@/lib/api/generated/model/adminListUniversitiesState';
 
 /**
  * Yönetim listelerinin ortak değerleri (WEB-015). Süzgeç parametreleri Türkçe ve yalnız Go'nun enum değerlerini ya
@@ -36,7 +36,6 @@ export function flagParam(search: Record<string, string | string[] | undefined>,
 /**
  * Etkinlik süzgeci (`adminListUniversities`/`adminListSkills` `state`, BE-128): Go'nun varsayılanı `all` (süzgeçsiz);
  * adreste yalnız `active`/`inactive` (`STATUS_PARAM`). Çeviri `admin.states.<değer>`.
+ * Değerler Orval'ın modelinden: bu dosya genel bakışın istemci betiğindedir, zod dosyası içe aktarılmaz (WEB-218).
  */
-export const ACTIVE_STATES = AdminListUniversitiesQueryParams.shape.state
-  .unwrap()
-  .options.filter((s): s is Exclude<typeof s, 'all'> => s !== 'all');
+export const ACTIVE_STATES = Object.values(AdminListUniversitiesState).filter((s) => s !== 'all');

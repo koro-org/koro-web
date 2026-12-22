@@ -7,19 +7,21 @@ import {
 
 import {
   CART_MAX_LINES,
-  CART_QUANTITY_ERROR,
   CART_QUANTITY_MAX,
   CART_QUANTITY_MIN,
   type Cart,
-  cartOrderLinesSchema,
-  cartQuantitySchema,
   EMPTY_CART,
   findLine,
   putLine,
   removeLine,
   setLineQuantity,
-  toOrderLineInputs,
 } from './model';
+import {
+  CART_QUANTITY_ERROR,
+  cartOrderLinesSchema,
+  cartQuantitySchema,
+  toOrderLineInputs,
+} from './order-schema';
 
 const id = (n: number) => `0190a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const line = (n: number, quantity = '1') => ({ offeringId: id(n), quantity, title: `Teklif ${n}` });

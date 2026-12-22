@@ -1,13 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { z } from 'zod';
 
 import type { IdempotencyPersistence } from '@/lib/idempotency';
 
 import {
   type Cart,
-  CART_MAX_LINES,
   type CartLine,
   EMPTY_CART,
   putLine,
@@ -27,6 +25,7 @@ import {
   storageKey,
   storedKeys,
 } from './state';
+import { parseStoredCart, type StoredCart } from './stored';
 
 /**
  * Sepetin durumu (WEB-023; Q-30, WEB-028): sekmenin belleğinde (modül düzeyinde, şirket kimliğine göre) ve aynı
@@ -35,11 +34,11 @@ import {
  * erişimi `state.ts`'te (WEB-211).
  *
  * Tarayıcı deposu yasağının (`features/security/secrets.test.ts`) **tek, adlandırılmış istisnası** `state.ts`'tir;
- * yazılan kaydın şeması sabittir (`store.test.ts`): `user_id` (sepetin sahibi, WEB-030), `lines[]` = yalnız
- * `offering_id`, `quantity` (kullanıcının yazdığı metin), `title` (katalogdaki teklif başlığı); tutar ve kişisel
+ * yazılan kaydın biçimi sabittir (`stored.ts`, `store.test.ts`): `user_id` (sepetin sahibi, WEB-030), `lines[]` =
+ * yalnız `offering_id`, `quantity` (kullanıcının yazdığı metin), `title` (katalogdaki teklif başlığı); tutar ve kişisel
  * veri yok. `attempt` = sonucu henüz onaylanmamış
  * sipariş denemesinin `Idempotency-Key`'i ve bağlı olduğu gövde (yenilemeden sonra yeniden deneme aynı anahtarı taşır,
- * Go ilk yanıtı yeniden oynatır: çift sipariş olmaz; DECISIONS-LOG WEB-028). Okunan kayıt şemaya uymuyorsa silinir.
+ * Go ilk yanıtı yeniden oynatır: çift sipariş olmaz; DECISIONS-LOG WEB-028). Okunan kayıt biçime uymuyorsa silinir.
  * Depo yoksa ya da hata verirse (gizli pencere, kota, engelli site verisi) sepet yalnız bellekte yaşar.
  * Sunucuda (SSR) her okuma boş sepettir ve sunucu hiç yazmaz: modül durumu istekler arasında paylaşılmaz.
  *
@@ -47,28 +46,6 @@ import {
  * `user_id` taşır. Bellek tek kullanıcınındır: başka kullanıcı gelince (oturum düşüp aynı sekmede başkası girdi)
  * bellek boşalır, depodaki kaydı kullanıcısı tutmuyorsa okunmadan silinir. Aynı kullanıcı yeniden girince sepet kalır.
  */
-
-/** Depoya yazılan kaydın şeması (fazla alan → kayıt geçersiz). */
-export const storedCartSchema = z.strictObject({
-  user_id: z.uuid(),
-  lines: z
-    .array(
-      z.strictObject({
-        offering_id: z.uuid(),
-        quantity: z.string().max(16),
-        title: z.string().max(500),
-      }),
-    )
-    .min(1)
-    .max(CART_MAX_LINES),
-  attempt: z
-    .strictObject({
-      key: z.string().regex(/^[A-Za-z0-9_-]{8,255}$/),
-      body: z.string().max(20_000),
-    })
-    .optional(),
-});
-export type StoredCart = z.infer<typeof storedCartSchema>;
 
 /** Sepetin sahibi: şirket + oturumdaki kullanıcı (`getMe.user_id`; sunucu bağlamından, `OrgContext.userId`). */
 export type CartOwner = { orgId: string; userId: string };
@@ -91,19 +68,19 @@ function load(orgId: string): void {
   try {
     const raw = store.getItem(storageKey(orgId));
     if (raw === null) return;
-    const parsed = storedCartSchema.safeParse(JSON.parse(raw));
-    if (!parsed.success || parsed.data.user_id !== memory.user) {
+    const record = parseStoredCart(JSON.parse(raw));
+    if (!record || record.user_id !== memory.user) {
       store.removeItem(storageKey(orgId));
       return;
     }
     carts.set(orgId, {
-      lines: parsed.data.lines.map((l) => ({
+      lines: record.lines.map((l) => ({
         offeringId: l.offering_id,
         quantity: l.quantity,
         title: l.title,
       })),
     });
-    if (parsed.data.attempt) attempts.set(orgId, parsed.data.attempt);
+    if (record.attempt) attempts.set(orgId, record.attempt);
   } catch {
     try {
       store.removeItem(storageKey(orgId));

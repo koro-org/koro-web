@@ -13,7 +13,8 @@ import { QuoteOrderBody } from '@/lib/api/generated/zod/orders/orders.zod';
 import { okData } from '@/lib/api/http';
 import { NO_STORE } from '@/lib/download';
 
-import { type Cart, cartOrderLinesSchema, toOrderLineInputs } from './model';
+import type { Cart } from './model';
+import { cartOrderLinesSchema, toOrderLineInputs } from './order-schema';
 
 /**
  * Sepetin fiyat önizlemesi (WEB-025; BE-136 `quoteOrder`): sepetin kendisi (`createOrder` ile aynı gövde) Go'ya gider,

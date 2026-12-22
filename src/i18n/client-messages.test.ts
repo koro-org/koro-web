@@ -104,11 +104,12 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+const ROUTE_FILE = /^(page|layout|template|loading|error|not-found)\.tsx$/;
 function routeFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return routeFiles(path);
-    return /^(page|layout|template|loading|error|not-found)\.tsx$/.test(entry.name) ? [path] : [];
+    return ROUTE_FILE.test(entry.name) ? [path] : [];
   });
 }
 
@@ -304,6 +305,10 @@ describe('her sayfaya inen betik', () => {
         .map((name) => `${relative(src, path)}: ${name}`),
     );
 
+  /** Üretilmiş zod dosyaları da (`generated/zod/*`) zod'u içe aktarır: oradan alınan tek sabit burada görünür. */
+  const formLibraries = (found: string[]) =>
+    found.filter((entry) => /: (zod|react-hook-form|@hookform)/.test(entry));
+
   it('kök ve genel site düzeni form ya da Markdown kitaplığı taşımaz', () => {
     const modules = clientModules(
       [join(locale, 'layout.tsx'), join(locale, '(public)/layout.tsx')],
@@ -329,8 +334,8 @@ describe('her sayfaya inen betik', () => {
         ),
       );
     expect(heavyOf(site)).toEqual([]);
-    // Panel kabuğunda komut menüsü (cmdk), sepet ve denetim süzgeci (zod şeması) durur; form yok.
-    expect(heavyOf(panels).filter((entry) => /react-hook-form|@hookform/.test(entry))).toEqual([]);
+    // Panel kabuğunda komut menüsü (cmdk) durur; form ve şema yok.
+    expect(formLibraries(heavyOf(panels))).toEqual([]);
     const layouts = [...site, ...panels].map((path) => join(locale, path));
     const forms = clientModules(layouts, { lazy: true }).map((path) => relative(src, path));
     expect(forms).toEqual(
@@ -342,6 +347,29 @@ describe('her sayfaya inen betik', () => {
         'features/security/components/phone-section.tsx',
       ]),
     );
+  });
+
+  it.each([
+    ['/panel', '(app)', 'panel'],
+    ['/kulup', '(org)', 'kulup/[org]'],
+    ['/sirket', '(org)', 'sirket/[org]'],
+    ['/universite', '(org)', 'universite/[org]'],
+    ['/admin', '(admin)', 'admin'],
+  ])('%s giriş sayfası zod ve form kitaplığı taşımaz (WEB-218)', (_, group, page) => {
+    // Sayfayla birlikte üst klasörlerin düzeni, hata ve "bulunamadı" ekranları da iner.
+    const files = page
+      .split('/')
+      .reduce((dirs, name) => [...dirs, join(dirs.at(-1)!, name)], [join(locale, group)])
+      .flatMap((dir) =>
+        readdirSync(dir)
+          .filter((name) => ROUTE_FILE.test(name))
+          .map((name) => join(dir, name)),
+      );
+    expect(files).toContain(join(locale, group, 'layout.tsx'));
+    expect(files).toContain(join(locale, group, page, 'page.tsx'));
+    const modules = clientModules(files, { lazy: false });
+    expect(modules.length).toBeGreaterThan(30); // tarama boşa düşmedi
+    expect(formLibraries(heavyModules(modules))).toEqual([]);
   });
 
   it('etkinlik ve kulüp ayrıntısının formları açılınca iner (WEB-213)', () => {
