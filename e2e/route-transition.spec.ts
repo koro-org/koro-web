@@ -26,8 +26,8 @@ const company = `/sirket/${COMPANY_ID}`;
 const club = `/kulup/${CLUB_ID}`;
 const T = tr.org.nav.items;
 
-const siteFooter = (name: string) => (page: Page) =>
-  page.getByRole('contentinfo').getByRole('link', { name, exact: true });
+const siteHeader = (name: string) => (page: Page) =>
+  page.getByRole('banner').getByRole('link', { name, exact: true });
 const panelMenu = (name: string) => (page: Page) =>
   page
     .getByRole('navigation', { name: tr.panel.nav, exact: true })
@@ -50,8 +50,9 @@ const CASES: readonly Case[] = [
     name: 'site listesi (loading.tsx) → başka sayfa',
     path: '/kulupler',
     api: '/clubs',
-    link: siteFooter(tr.footer.resources),
-    to: /\/kaynaklar$/,
+    // Altlık iskelet sırasında görünmez (WEB-211): üst çubuktan geçilir.
+    link: siteHeader(tr.site.nav.universities),
+    to: /\/universiteler$/,
   },
   {
     name: 'site üst çubuğu ((public) layout) → oturumlu sayfa',

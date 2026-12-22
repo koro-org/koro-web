@@ -138,6 +138,24 @@ describe('İskelet', () => {
     expect(container.querySelector('[style]')).toBeNull();
   });
 
+  it('kapaksız kart (WEB-211): çizgiler kapaksız; canlı kart yalnız üç ses ve metin; yükseklik çağıranın', () => {
+    const { container } = renderWithProviders(
+      <IskeletListesi
+        count={2}
+        liveLabel="Yükleniyor"
+        label="Kulüpler yükleniyor…"
+        kart={{ kapaksiz: true, className: 'h-27' }}
+      />,
+    );
+    const [live, plain] = container.querySelectorAll('[data-slot="iskelet"]');
+    expect(screen.getByText('Kulüpler yükleniyor…')).toBeTruthy();
+    expect(live!.querySelector('.koro-oran-80')).toBeNull();
+    expect(plain!.querySelectorAll('.koro-oran-80')).toHaveLength(1);
+    expect(plain!.children).toHaveLength(1);
+    expect(live!.className).toContain('h-27');
+    expect(plain!.className).toContain('h-27');
+  });
+
   it('tek kart varsayılanda süs', () => {
     const { container } = renderWithProviders(<IskeletKart />);
     expect(container.firstElementChild!.getAttribute('aria-hidden')).toBe('true');

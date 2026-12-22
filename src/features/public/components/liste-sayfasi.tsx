@@ -8,6 +8,7 @@ import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
 import { EVENTS_PATH } from '../paths';
+import { ListeFiltresiIskeleti } from './liste-filtresi';
 
 /**
  * Dizin ve metin sayfalarının ortak parçaları (koro-design S1 `koro-liste-sayfa`, `koro-metin-sayfa`; WEB-112):
@@ -103,30 +104,54 @@ export async function ListeHatasi({
   );
 }
 
-/** Yükleniyor (S1 `durum=yukleniyor`): başlık + iskelet kart ızgarası; ilk kart canlı üç sesli. */
+/**
+ * Liste başına iskelet: süzgecin düzeni, ızgara ve kartın gerçek yüksekliği (tek satırlık ad ve alt satırla ölçüldü:
+ * `ClubListCard` 178, `CompanyRow` 108, `UniversiteKarti` 156 px).
+ */
+const ISKELETLER = {
+  kulup: {
+    duzen: 'satir',
+    columns: 4,
+    sik: false,
+    kart: { kapaksiz: true, className: 'h-[178px]' },
+  },
+  sirket: { duzen: 'cip', columns: 3, sik: true, kart: { kapaksiz: true, className: 'h-27' } },
+  universite: {
+    duzen: 'satir',
+    columns: 3,
+    sik: false,
+    kart: { kapaksiz: true, className: 'h-39' },
+  },
+} as const;
+
+/**
+ * Yükleniyor (S1 `durum=yukleniyor`): başlık, süzgecin yeri, iskelet kart ızgarası; ilk kart canlı üç sesli. Gerçek
+ * sayfayla aynı yerleri kaplar (WEB-211). Sonucun kaç kart olduğu burada bilinmez, altlık bu yüzden içerikle birlikte
+ * görünür (`globals.css`).
+ */
 export async function ListeYukleniyor({
   title,
   label,
+  liste,
   count = 8,
-  columns = 4,
-  sik,
 }: {
   title: string;
   /** Canlı kartın metni ("Kulüpler yükleniyor…"). */
   label: string;
+  liste: keyof typeof ISKELETLER;
   count?: number;
-  columns?: 3 | 4;
-  /** Şirket listesi aralığı (`listeIzgaraSinifi`). */
-  sik?: boolean;
 }) {
   const t = await getTranslations('errorPages');
+  const { duzen, columns, sik, kart } = ISKELETLER[liste];
   return (
     <main id="main" aria-busy="true">
       <ListeBasligi>{title}</ListeBasligi>
+      <ListeFiltresiIskeleti duzen={duzen} />
       <IskeletListesi
         count={count}
         label={label}
         liveLabel={t('loading')}
+        kart={kart}
         className={listeIzgaraSinifi(columns, sik)}
       />
     </main>
