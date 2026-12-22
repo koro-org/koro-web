@@ -5,6 +5,7 @@ import { adminTitle } from '@/features/admin/metadata';
 import { DsrCreateForm } from '@/features/admin/privacy/dsr/components/dsr-create-form';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminAction } from '@/features/admin/server/guard';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('newDataRequest');
@@ -16,12 +17,14 @@ export const generateMetadata = adminTitle('newDataRequest');
  */
 export default async function Page({ params }: AdminRouteParams) {
   const ctx = await openAdminPage(params);
-  const t = await getTranslations('admin.privacy.dsr.create');
-  return (
-    <AdminPage title={t('title')} back={{ href: ADMIN_PATHS.dataRequests, label: t('back') }}>
-      <AdminFormCard>
-        <DsrCreateForm canSearch={canHint(ctx.roles, 'userSearch')} selfId={ctx.userId} />
-      </AdminFormCard>
-    </AdminPage>
-  );
+  return guardAdminAction('dsrManage', async () => {
+    const t = await getTranslations('admin.privacy.dsr.create');
+    return (
+      <AdminPage title={t('title')} back={{ href: ADMIN_PATHS.dataRequests, label: t('back') }}>
+        <AdminFormCard>
+          <DsrCreateForm canSearch={canHint(ctx.roles, 'userSearch')} selfId={ctx.userId} />
+        </AdminFormCard>
+      </AdminPage>
+    );
+  });
 }

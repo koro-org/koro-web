@@ -332,6 +332,16 @@ describe('kabuktaki bekleyenler yuvası (sunucu)', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it.each(['company', 'club'] as const)(
+    'MFA eksikse menü yok, "yüklenemedi" de denmez: uyarı sayfanın kendisinde (%s, WEB-207)',
+    async (kind) => {
+      read.mockRejectedValue(new ApiError(403, { code: 'authz.mfa_required' }));
+      const slot = { orgId: ORG, kind, paths: orgPanelPaths(kind, ORG) } as unknown as OrgContext;
+      expect(await resolveServerTree(<PendingSlot ctx={slot} />)).toBeNull();
+      expect(read).toHaveBeenCalledOnce();
+    },
+  );
+
   it('istatistik okunamazsa "yok" denmez; istatistik yetkisi yoksa yalnız özet', async () => {
     const user = userEvent.setup();
     answer(both(0, 0), 'hata');

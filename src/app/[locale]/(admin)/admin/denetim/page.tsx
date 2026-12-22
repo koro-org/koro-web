@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminAction } from '@/features/admin/server/guard';
 import { AuditChainVerify, AuditSearch } from '@/features/admin/system/components/audit-search';
 import { auditFilter, todayIn } from '@/features/audit/filters';
 
@@ -15,13 +16,15 @@ export const generateMetadata = adminTitle('audit');
  */
 export default async function Page({ params }: AdminRouteParams) {
   await openAdminPage(params);
-  const t = await getTranslations('admin.audit');
-  const today = todayIn(new Date());
-  const range = auditFilter({}, today);
-  return (
-    <AdminPage title={t('title')}>
-      <AuditSearch from={range.from} to={range.to} today={today} />
-      <AuditChainVerify from={today} to={today} />
-    </AdminPage>
-  );
+  return guardAdminAction('auditList', async () => {
+    const t = await getTranslations('admin.audit');
+    const today = todayIn(new Date());
+    const range = auditFilter({}, today);
+    return (
+      <AdminPage title={t('title')}>
+        <AuditSearch from={range.from} to={range.to} today={today} />
+        <AuditChainVerify from={today} to={today} />
+      </AdminPage>
+    );
+  });
 }

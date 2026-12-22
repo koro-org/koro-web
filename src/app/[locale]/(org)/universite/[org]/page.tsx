@@ -10,6 +10,7 @@ import {
 import { panelKartClassName } from '@/components/koro/panel/sayfa';
 import { DescriptionList } from '@/components/ui/description-list';
 import { LinkList } from '@/components/ui/link-row';
+import { MfaRequiredCard } from '@/features/org/components/org-forbidden';
 import { orgTitle } from '@/features/org/metadata';
 import { universityPlatformHint } from '@/features/org/roles';
 import { guardOrgPage } from '@/features/org/server/guard';
@@ -28,7 +29,7 @@ import {
   universityFilterOptions,
   universityFilterSet,
 } from '@/features/stats/server/panel-filters';
-import { readStats } from '@/features/stats/server/read';
+import { readStatsOrMfa } from '@/features/stats/server/read';
 import { loadUniversityRecord } from '@/features/university/server/university';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -45,7 +46,7 @@ export const generateMetadata = orgTitle('overview');
  * kolaylık: temsilci (`university_rep`) teklif onayı, sahiplik talepleri, üyeler ve denetim kaydını görür; kariyer
  * merkezine (`career_staff`) bunlar kapalıdır (03 k-cs). Davetleri yalnız platform yöneticisi yönetir (03 k5).
  * Üniversite rolünde (kariyer merkezi dahil) istatistikler (WEB-049, BE-163 `getUniversityStats`; varsayılan son 12
- * takvim ayı; Go 403 → bölüm gizlenir); bölüm ve fakülte adları public dizinden. Fakülte/bölüm/kulüp süzgeçleri
+ * takvim ayı; Go 403 → bölüm gizlenir, MFA eksikse yerinde doğrulama uyarısı, WEB-207); bölüm ve fakülte adları public dizinden. Fakülte/bölüm/kulüp süzgeçleri
  * (WEB-085, BE-190): seçenekler katalog kaydının üniversitesinden, aralık seçiciyle aynı formda.
  */
 export default async function Page({
@@ -69,13 +70,13 @@ export default async function Page({
           (await getLocale()) as Locale,
         )
       : { filters: NO_FILTERS };
-    const stats = ctx.management
-      ? await readStats<getUniversityStatsResponse>(
+    const { stats, mfaRequired } = ctx.management
+      ? await readStatsOrMfa<getUniversityStatsResponse>(
           (query) => getGetUniversityStatsUrl(ctx.orgId, query),
           range,
           options.filters,
         )
-      : null;
+      : { stats: null, mfaRequired: false };
     const filterSet =
       stats && record ? await universityFilterSet(options, stats, range) : undefined;
     const paths = universityPanelPaths(ctx.paths.home);
@@ -128,6 +129,7 @@ export default async function Page({
                 <Ikincil>{t('noRecord')}</Ikincil>
               )}
             </YalinKart>
+            {mfaRequired ? <MfaRequiredCard /> : null}
             {stats ? (
               <>
                 <div className={panelKartClassName}>

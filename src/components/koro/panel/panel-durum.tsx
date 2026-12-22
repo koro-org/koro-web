@@ -56,6 +56,31 @@ export function PanelDurum({
   );
 }
 
+/** Aynı kart, içeriğinin kalanı okunabilen sayfada tek bölümün yerine (ör. üniversite ana sayfasında istatistikler). */
+export function BolumDurumu({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <YalinKart>
+      <HataKutusu
+        heading
+        title={title}
+        body={body}
+        action={action}
+        icon={SIMGELER.kilit}
+        iconClassName="text-muted-foreground"
+        role={null}
+      />
+    </YalinKart>
+  );
+}
+
 /** Panelin 404'ü (`not-found.tsx`; Go 404 → `notFound()`): menü yerinde kalır, panelin ana sayfasına bağlantı. */
 export function PanelBulunamadi({ homeHref }: { homeHref: string }) {
   const t = useTranslations('errorPages');

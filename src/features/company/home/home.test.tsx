@@ -10,7 +10,7 @@ import {
 } from '@/lib/api/generated/endpoints/stats/stats';
 import type { CompanyStats, HomeSummary, SponsoredEventDTO } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/http';
-import { orgPanelPaths } from '@/lib/routes';
+import { orgPanelPaths, SECURITY_PATH } from '@/lib/routes';
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
@@ -23,6 +23,9 @@ vi.mock('@/features/org/server/context', () => ({ openOrgPage: context }));
 vi.mock('@/lib/api/server', async () => ({
   ApiError: (await import('@/lib/api/http')).ApiError,
   serverFetch: read,
+}));
+vi.mock('@/features/auth/server/current-user', () => ({
+  getCurrentUser: async () => ({ mfa_enabled: false }),
 }));
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
@@ -160,11 +163,12 @@ const EMPTY_STATS: CompanyStats = {
   sponsorship: { ...STATS.sponsorship, orders: 0, lines: 0, by_status: [], events: [] },
 };
 
-type Answer = HomeSummary | null | 'hata';
+type Answer = HomeSummary | null | 'hata' | 'mfa';
 function answer(summary: Answer, stats: CompanyStats | null | 'hata' = STATS) {
   read.mockImplementation(async (path: string) => {
     if (path === getGetOrgHomeSummaryUrl(ORG)) {
       if (summary === 'hata') throw new ApiError(503, { code: 'unavailable' });
+      if (summary === 'mfa') throw new ApiError(403, { code: 'authz.mfa_required' });
       if (summary === null) throw new ApiError(403, { code: 'forbidden' });
       return { status: 200, data: summary };
     }
@@ -389,6 +393,23 @@ describe('şirket ana sayfası (v1.2)', () => {
     expect(read).toHaveBeenCalledOnce();
   });
 
+  it('MFA eksikse boş sayfa değil doğrulama uyarısı; istatistik okunmaz (WEB-207)', async () => {
+    const F = tr.org.forbidden;
+    answer('mfa');
+    await draw();
+    expect(screen.getByRole('heading', { name: F.mfaTitle })).toBeTruthy();
+    expect(screen.getByRole('link', { name: F.mfaSetup }).getAttribute('href')).toBe(SECURITY_PATH);
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it('incelemedeki şirkette MFA eksikliği inceleme ekranını örtmez', async () => {
+    context.mockResolvedValue({ ...owner, org: { status: 'pending_review' } });
+    answer('mfa');
+    await draw();
+    expect(screen.getByRole('button', { name: H.bos.eylem }).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByText(tr.org.forbidden.mfaTitle)).toBeNull();
+  });
+
   it('işe alım rolü: sayılar var, istatistik ve grafik yok', async () => {
     context.mockResolvedValue({ ...owner, role: 'recruiter', management: false });
     answer(SUMMARY);
@@ -409,5 +430,6 @@ describe('şirket ana sayfası (v1.2)', () => {
     answer(null);
     await draw();
     expect(screen.queryByRole('region', { name: H.sayilar.baslik })).toBeNull();
+    expect(screen.queryByText(tr.org.forbidden.mfaTitle)).toBeNull();
   });
 });

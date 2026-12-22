@@ -5,12 +5,18 @@ import type { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UniversityStats } from '@/lib/api/generated/model';
-import { orgPanelPaths, universityPanelPaths } from '@/lib/routes';
+import { ApiError } from '@/lib/api/http';
+import { orgPanelPaths, SECURITY_PATH, universityPanelPaths } from '@/lib/routes';
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
-const { context, read } = vi.hoisted(() => ({ context: vi.fn(), read: vi.fn() }));
+const { context, read, me } = vi.hoisted(() => ({
+  context: vi.fn(),
+  read: vi.fn(),
+  me: { mfa_enabled: false },
+}));
+vi.mock('@/features/auth/server/current-user', () => ({ getCurrentUser: async () => me }));
 vi.mock('@/features/org/server/context', () => ({ openOrgPage: context }));
 vi.mock('@/features/me/server/fetch', () => ({ fetchMine: read }));
 vi.mock('@/features/university/server/university', () => ({
@@ -104,11 +110,25 @@ describe('üniversite ana sayfası', () => {
     expect(within(pending()).getByText(tr.stats.university.pending.empty)).toBeTruthy();
     expect(within(pending()).queryByRole('link')).toBeNull();
     view.unmount();
-    read.mockResolvedValueOnce(null);
+    read.mockRejectedValueOnce(new ApiError(403, { code: 'forbidden' }));
     await draw(home());
+    expect(screen.queryByText(tr.org.forbidden.mfaTitle)).toBeNull();
     expect(within(pending()).getByRole('link', { name: 'Kulüp paketleri' })).toBeTruthy();
     expect(screen.queryByText(tr.stats.university.pending.empty)).toBeNull();
     expect(within(pending()).queryByText('0')).toBeNull();
+  });
+
+  it('MFA eksikse istatistiklerin yerinde uyarı ve kurulum; sayfanın kalanı yerinde, tek okuma (WEB-207)', async () => {
+    const F = tr.org.forbidden;
+    read.mockRejectedValueOnce(new ApiError(403, { code: 'authz.mfa_required' }));
+    await draw(home());
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(rep.org.name);
+    expect(screen.getByRole('heading', { level: 2, name: F.mfaTitle })).toBeTruthy();
+    expect(screen.getByText(F.mfaSetupBody)).toBeTruthy();
+    expect(screen.getByRole('link', { name: F.mfaSetup }).getAttribute('href')).toBe(SECURITY_PATH);
+    expect(screen.getByText('Ankara')).toBeTruthy();
+    expect(within(pending()).getByRole('link', { name: 'Kulüp paketleri' })).toBeTruthy();
+    expect(read).toHaveBeenCalledOnce();
   });
 
   it('seçilen kulüp ve yanıt dönemi görünür, filtre kalkınca tüm kulüpler yazılır', async () => {

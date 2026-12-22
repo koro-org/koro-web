@@ -132,9 +132,12 @@ test('yönetici üniversite açıp temsilcisini davet eder; temsilci e-postadaki
     await submitLogin(page, rep);
     await expect(main.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
     await expect(stats).toHaveCount(0);
+    // İstatistikler sessizce kaybolmaz: aynı uyarı ana sayfada da (WEB-207).
+    await expect(main.getByText(tr.org.forbidden.mfaTitle, { exact: true })).toBeVisible();
     await main
       .getByRole('link', { name: startsWith(tr.stats.university.pending.clubClaims) })
       .click();
+    await page.waitForURL(/\/sahiplik-talepleri/);
     await expect(main.getByText(tr.org.forbidden.mfaTitle, { exact: true })).toBeVisible();
     await main.getByRole('link', { name: tr.org.forbidden.mfaSetup, exact: true }).click();
     await page.waitForURL(`**${SECURITY_PATH}`);

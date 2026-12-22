@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminAction } from '@/features/admin/server/guard';
 import { EmailSuppressions } from '@/features/admin/system/components/email-suppressions';
 
 export const generateMetadata = adminTitle('emailSuppressions');
@@ -13,10 +14,12 @@ export const generateMetadata = adminTitle('emailSuppressions');
  */
 export default async function Page({ params }: AdminRouteParams) {
   await openAdminPage(params);
-  const t = await getTranslations('admin.suppressions');
-  return (
-    <AdminPage title={t('title')}>
-      <EmailSuppressions />
-    </AdminPage>
-  );
+  return guardAdminAction('emailSuppressions', async () => {
+    const t = await getTranslations('admin.suppressions');
+    return (
+      <AdminPage title={t('title')}>
+        <EmailSuppressions />
+      </AdminPage>
+    );
+  });
 }

@@ -4,7 +4,7 @@ import { getLocale } from 'next-intl/server';
 
 import { redirect } from '@/i18n/navigation';
 import { etagOf } from '@/lib/api/etag';
-import { okData } from '@/lib/api/http';
+import { isMfaRequired, okData } from '@/lib/api/http';
 import { ApiError, serverFetch } from '@/lib/api/server';
 import { LOGIN_PATH } from '@/lib/routes';
 
@@ -24,9 +24,12 @@ export type Success<R extends OrvalResponse> = Extract<
  * `search`: kişisel ölçütlü listelerin okuması `POST …/search` gövdesiyledir (BE-128, WEB-020): ölçütler, `limit` ve
  * imleç istek dizgisine (erişim loglarına) girmez. Okumadır: yine `no-store`, `Idempotency-Key` yok (Go'da isteğe
  * bağlı ve etkisiz), koşul kapısından muaf.
+ *
+ * `surfaceMfa`: `missing` 403'ü kapsasa da `authz.mfa_required` fırlar (WEB-207). Erişim var, yalnız iki adımlı
+ * doğrulama eksik: bölüm sessizce kaybolmaz, sayfa kapısı (`guardPage`) kurulum ya da kod adımını gösterir.
  */
 type Missing = readonly (number | string)[];
-type ReadOptions = { search?: object };
+type ReadOptions = { search?: object; surfaceMfa?: boolean };
 
 function searchInit(search: object): RequestInit {
   return {
@@ -39,7 +42,7 @@ function searchInit(search: object): RequestInit {
 async function readMine<R extends OrvalResponse>(
   path: string,
   missing: Missing,
-  { search }: ReadOptions,
+  { search, surfaceMfa }: ReadOptions,
 ): Promise<R | null> {
   try {
     const response =
@@ -51,6 +54,7 @@ async function readMine<R extends OrvalResponse>(
   } catch (error) {
     if (error instanceof ApiError) {
       if (error.status === 401) redirect({ href: LOGIN_PATH, locale: await getLocale() });
+      if (surfaceMfa && isMfaRequired(error)) throw error;
       if (missing.includes(error.status) || (error.code && missing.includes(error.code))) {
         return null;
       }
