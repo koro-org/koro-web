@@ -6,7 +6,7 @@ import { IskeletListesi } from '@/components/koro/iskelet';
 export default async function Loading() {
   const t = await getTranslations('tickets');
   return (
-    <main id="main">
+    <main id="main" aria-busy="true">
       <h1 className="sr-only">{t('title')}</h1>
       <IskeletListesi
         count={4}

@@ -59,7 +59,8 @@ const HOLES: [string, number, () => Promise<ReactNode> | ReactNode][] = [
     1,
     () => PublicFollowAuthor({ orgId: 'o1', name: 'A', returnPath: '/gonderiler/p1' }),
   ],
-  ['PublicHeader', 2, () => PublicHeader()],
+  // Sınır kutusuz sarmalayıcının (`SegmentFrame`, WEB-199) içinde.
+  ['PublicHeader', 2, () => PublicHeader().props.children],
 ];
 
 const pendingSelector = SESSION_PENDING_CLASS.split(' ')

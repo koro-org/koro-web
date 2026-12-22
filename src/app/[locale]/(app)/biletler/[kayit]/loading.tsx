@@ -6,7 +6,7 @@ import { IskeletKart } from '@/components/koro/iskelet';
 export default async function Loading() {
   const t = await getTranslations('tickets.detail');
   return (
-    <main id="main">
+    <main id="main" aria-busy="true">
       <h1 className="sr-only">{t('title')}</h1>
       <IskeletKart
         live

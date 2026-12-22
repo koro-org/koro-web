@@ -267,4 +267,38 @@ describe('mimari', () => {
       .map(({ path }) => path);
     expect(offenders).toEqual([]);
   });
+
+  it('iskelet ya sayfanın <main>’idir ya da template.tsx’in kalıcı öğesindedir (WEB-199)', () => {
+    // Akarken geçilen sayfa: kendi `<main>`'i olanı `globals.css` (`main ~ main`), `<main>`'i layout'ta olan bölümün
+    // içeriğini `SegmentFrame` gizli tutar.
+    const has = (path: string, part: RegExp) =>
+      files.some((file) => file.path === path && part.test(file.text));
+    const loading = files.filter(({ path }) => path.endsWith('/loading.tsx'));
+    expect(loading.length).toBeGreaterThan(0);
+    const offenders = loading.filter(({ path, text }) => {
+      const parents: string[] = [];
+      for (let dir = dirname(path); dir !== '.'; dir = dirname(dir)) parents.push(dir);
+      return parents.some((dir) => has(`${dir}/layout.tsx`, /^\s+<main\b/m))
+        ? !has(
+            `${dirname(path)}/template.tsx`,
+            /SegmentFrame as default } from '@\/components\/shell\/segment-frame'/,
+          )
+        : !/<(main|\w+Yukleniyor)\b/.test(text);
+    });
+    expect(offenders.map(({ path }) => path)).toEqual([]);
+  });
+
+  it('iskeletin <main>’i aria-busy taşır: yüklenmiş sayfadan ayırt edilir (WEB-199)', () => {
+    const skeletons = files.flatMap(({ path, text }) => {
+      const parts = path.endsWith('/loading.tsx')
+        ? [text]
+        : text.split(/^export /m).filter((part) => /^(async )?function \w+Yukleniyor\b/.test(part));
+      return [
+        ...parts.flatMap((part) => [...part.matchAll(/<main\b[^>]*>/g)].map(([tag]) => tag)),
+        ...[...text.matchAll(/fallback=\{\s*(<main\b[^>]*>)/g)].map(([, tag]) => tag!),
+      ].map((tag) => ({ path, tag }));
+    });
+    expect(skeletons.length).toBeGreaterThan(0);
+    expect(skeletons.filter(({ tag }) => !tag.includes('aria-busy="true"'))).toEqual([]);
+  });
 });

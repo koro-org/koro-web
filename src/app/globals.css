@@ -1328,6 +1328,16 @@
 }
 
 /*
+ * Geçişte tek sayfa (WEB-199). Next ayrılınan sayfayı yenisinin ardında gizli tutar (`<Activity>`). Sayfanın içeriği
+ * React'in akış kuyruğundayken başka sayfaya geçilirse React yalnız iskeleti gizler; içerik gizlenmeden yerine konur
+ * ve React onu işleyene dek (ölçüm: 115–290 ms) yeni sayfanın altında görünür. Görünür bir `main`'in ardındaki kardeş
+ * `main` hep ayrılınan sayfadır. Öndeki gizliyse kural uygulanmaz: sıra değişirse sayfa kaybolmaz.
+ */
+main:not([style*='display: none']) ~ main {
+  display: none;
+}
+
+/*
  * Metin alanı olan süzgecin "Uygula" düğmesi (`SuzgecMetinGonder`, WEB-195): JS açıkken seçimler hemen uygulanır,
  * düğme yalnız uygulanacak metin varken görünür. Gizliyken de formun gönder düğmesidir (Enter) ve klavyeyle bulunur.
  * `scripting` sorgusunu tanımayan tarayıcıda hep görünür.
