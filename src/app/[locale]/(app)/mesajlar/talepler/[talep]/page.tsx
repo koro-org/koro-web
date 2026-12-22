@@ -1,6 +1,7 @@
 import { getFormatter, getTimeZone, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { KoroDurum } from '@/features/me/components/site-page';
 import { appTitle } from '@/features/me/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -29,7 +30,7 @@ const TONE = { pending: 'bekleme', accepted: 'kayitli' } as const;
  * edilmiş ve konuşması olan talep konuşmaya yönlenir (kabul doğrudan konuşmayı açar). Başkasının ya da bilinmeyen
  * talep 404.
  */
-export default async function Page({ params }: Props) {
+async function Page({ params }: Props) {
   const locale = await initLocale(params);
   const { talep } = await params;
   if (!isUuid(talep)) notFound();
@@ -111,3 +112,5 @@ export default async function Page({ params }: Props) {
     </article>
   );
 }
+
+export default wholePage(Page);

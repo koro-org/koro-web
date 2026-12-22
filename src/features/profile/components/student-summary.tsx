@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { Suspense, type ReactNode } from 'react';
 
+import { ArriveWhole } from '@/components/shell/arrive-whole';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
@@ -217,13 +218,19 @@ export async function StudentSummary({ isMinor }: { isMinor: boolean }) {
   return (
     <div data-sirali className="grid items-start gap-x-6 md:grid-cols-2">
       <Suspense fallback={loading(t('registrationsTitle'), 'summary-registrations')}>
-        <UpcomingRegistrations />
+        <ArriveWhole>
+          <UpcomingRegistrations />
+        </ArriveWhole>
       </Suspense>
       <Suspense fallback={loading(t('requestsTitle'), 'summary-requests', REQUESTS_CARD_CLASS)}>
-        <PendingContactRequests />
+        <ArriveWhole>
+          <PendingContactRequests />
+        </ArriveWhole>
       </Suspense>
       <Suspense fallback={loading(t('privacyTitle'), 'summary-privacy', PRIVACY_CARD_CLASS)}>
-        <PrivacyStatus isMinor={isMinor} />
+        <ArriveWhole>
+          <PrivacyStatus isMinor={isMinor} />
+        </ArriveWhole>
       </Suspense>
     </div>
   );

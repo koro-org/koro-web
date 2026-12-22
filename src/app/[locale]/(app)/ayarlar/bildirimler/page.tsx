@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { AyarKarti, AyarMetni } from '@/features/me/components/site-page';
 import { SettingsPage } from '@/features/settings/components/settings-page';
 
@@ -23,7 +24,7 @@ export const generateMetadata = titleMetadata('settings.sections.notifications.t
  * Bildirim tercihleri + tarayıcı bildirimleri (WEB-058): Go web push'u kapattıysa (`enabled=false`, anahtar yok) bölüm
  * çizilmez; tercih tablosunun `web_push` kanalı yine Go'nun listesinden gelir.
  */
-export default async function Page({ params }: LocaleParams) {
+async function Page({ params }: LocaleParams) {
   await initLocale(params);
   const [t, preferences, webPush, me] = await Promise.all([
     getTranslations('settings'),
@@ -47,3 +48,5 @@ export default async function Page({ params }: LocaleParams) {
     </SettingsPage>
   );
 }
+
+export default wholePage(Page);

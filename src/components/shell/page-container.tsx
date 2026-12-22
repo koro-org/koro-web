@@ -10,6 +10,7 @@ export function PageContainer({
   children,
   narrow,
   footer,
+  memberArea,
   className,
 }: {
   children: ReactNode;
@@ -20,10 +21,13 @@ export function PageContainer({
    * boşluğu (koro-design `koro-altbilgi` `margin-top: 64px`; WEB-123: dolgu + boşluk 24–32 px fazla açıyordu).
    */
   footer?: boolean;
+  /** Kişisel alan (`(app)`): JavaScript'siz okurda geç gelen parçaların yeri (`globals.css`, WEB-220). */
+  memberArea?: boolean;
   className?: string;
 }) {
   return (
     <div
+      data-kisisel-alan={memberArea ? '' : undefined}
       className={cn(
         'min-w-0 pt-6 sm:pt-8',
         !footer && 'pb-6 sm:pb-8',

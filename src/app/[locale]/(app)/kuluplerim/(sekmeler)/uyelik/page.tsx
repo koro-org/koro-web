@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { BosDurum } from '@/components/koro/bos-durum';
+import { wholePage } from '@/components/shell/whole-page';
 import { buttonVariants } from '@/components/ui/button';
 import { KulupSatiri, KulupSatirlari } from '@/features/follows/components/kulup-satiri';
 import { MeOnayDugmesi } from '@/features/me/components/onay-penceresi';
@@ -25,7 +26,7 @@ export const generateMetadata = appTitle('memberships');
  * üyelikleri yalnız sahibine): "Üyesin" / "İsteğin bekliyor" rozeti; etkin üyelikte onaylı "Üyelikten ayrıl", bekleyen
  * istekte onaylı "İsteği geri çek" (aynı uç; son yönetici ayrılamaz: Go `orgs.last_admin`).
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor } = await readMineList(props);
   const [t, page] = await Promise.all([
     getTranslations('follows'),
@@ -85,3 +86,5 @@ export default async function Page(props: ListPageProps) {
     </>
   );
 }
+
+export default wholePage(Page);

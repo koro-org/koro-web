@@ -21,7 +21,7 @@ export default async function Layout({ children, params }: LocaleParams & { chil
   return (
     <PanelMessages>
       <SignedInSiteHeader />
-      <PageContainer footer className="flex-1">
+      <PageContainer footer memberArea className="flex-1">
         <SignedInGates>{children}</SignedInGates>
       </PageContainer>
       <SiteFooter slogan={false} />

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { BosDurum } from '@/components/koro/bos-durum';
+import { wholePage } from '@/components/shell/whole-page';
 import { KulupSatiri, KulupSatirlari } from '@/features/follows/components/kulup-satiri';
 import { MeOnayDugmesi } from '@/features/me/components/onay-penceresi';
 import { KoroDurum, type KoroDurumTuru } from '@/features/me/components/site-page';
@@ -27,7 +28,7 @@ const CLAIM_TONE: Record<string, KoroDurumTuru> = {
  * "Görevin: …" + durum rozeti (Bekliyor · Onaylandı · Reddedildi · Geri çekildi); yalnız bekleyen başvuruda onaylı
  * "Başvuruyu geri çek" (Go `directory.claim_state`). Kulübün adı talepten (slug yok: bağlantısız).
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor } = await readMineList(props);
   const [t, page] = await Promise.all([
     getTranslations('follows'),
@@ -73,3 +74,5 @@ export default async function Page(props: ListPageProps) {
     </>
   );
 }
+
+export default wholePage(Page);

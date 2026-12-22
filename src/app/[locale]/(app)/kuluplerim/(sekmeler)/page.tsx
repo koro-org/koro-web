@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { BosDurum } from '@/components/koro/bos-durum';
+import { wholePage } from '@/components/shell/whole-page';
 import { buttonVariants } from '@/components/ui/button';
 import { BildirimAnahtari } from '@/features/follows/components/bildirim-anahtari';
 import { KulupSatiri, KulupSatirlari } from '@/features/follows/components/kulup-satiri';
@@ -24,7 +25,7 @@ export const generateMetadata = appTitle('follows');
  * nedeni (kendi takibin, üyeliğin, üniversiten) ve hemen etkili "Bildirimler" anahtarı (`followOrg { notify }`).
  * Takibi bırakmak kuruluşun sayfasından (prototipte listede yok); üyelik ve üniversite takipleri için alt not.
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor } = await readMineList(props);
   const [t, page] = await Promise.all([
     getTranslations('follows'),
@@ -60,3 +61,5 @@ export default async function Page(props: ListPageProps) {
     </>
   );
 }
+
+export default wholePage(Page);

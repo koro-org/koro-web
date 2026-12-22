@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { BosDurum } from '@/components/koro/bos-durum';
+import { wholePage } from '@/components/shell/whole-page';
 import { PostList } from '@/features/feed/components/post-list';
 import { readMineList } from '@/features/me/list';
 import { appTitle } from '@/features/me/metadata';
@@ -20,7 +21,7 @@ export const generateMetadata = appTitle('hiddenPosts');
  * gizlenen önce; her kartta "Gizlemeyi geri al" (`unhidePost`; geri alınan gönderi sayfa yenilenince listeden çıkar).
  * Eski `/duyurular/gizlediklerim` 308 ile buraya.
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor } = await readMineList(props);
   const [t, page] = await Promise.all([
     getTranslations('feed'),
@@ -37,3 +38,5 @@ export default async function Page(props: ListPageProps) {
     </>
   );
 }
+
+export default wholePage(Page);

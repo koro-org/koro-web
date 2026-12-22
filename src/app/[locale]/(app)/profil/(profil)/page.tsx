@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { buttonVariants } from '@/components/ui/button';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { SAYFA_GENISLIGI } from '@/features/me/components/site-page';
@@ -36,7 +37,7 @@ export const generateMetadata = titleMetadata('profile.title');
  * Gizlilik ve Ayarlar bağlantıları. Ad ve hesap bilgileri Ayarlar › Hesap'ta. Doğrulanmamış öğrenci yalnız başlığı ve
  * doğrulama satırını görür (öğrenci uçları Go'da `students.verification_required`).
  */
-export default async function Page({ params }: LocaleParams) {
+async function Page({ params }: LocaleParams) {
   const locale = await initLocale(params);
   const [t, tStudent, tDegree, me, profile] = await Promise.all([
     getTranslations('profile'),
@@ -174,3 +175,5 @@ export default async function Page({ params }: LocaleParams) {
     </main>
   );
 }
+
+export default wholePage(Page);

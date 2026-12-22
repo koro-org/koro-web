@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { DataRequestSheet } from '@/features/kvkk/components/data-request-sheet';
 import { DataRequestList } from '@/features/kvkk/components/data-requests';
@@ -20,7 +21,7 @@ export const generateMetadata = titleMetadata('settings.sections.kvkk.title');
  * "KVKK taleplerim" (yoksa "Henüz talebin yok."). Ekranda "başvuru" yerine "talep" (NOTLAR §6.2). İşlev aynı: tür +
  * ayrıntı, silmede yeniden kimlik doğrulama, her türden tek açık talep (Go 409).
  */
-export default async function Page({
+async function Page({
   params,
   searchParams,
 }: LocaleParams & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -43,3 +44,5 @@ export default async function Page({
     </SettingsPage>
   );
 }
+
+export default wholePage(Page);

@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { GeriBaglanti } from '@/components/koro/geri-baglanti';
 import { BosDurum } from '@/components/koro/bos-durum';
+import { wholePage } from '@/components/shell/whole-page';
 import { buttonVariants } from '@/components/ui/button';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -28,7 +29,7 @@ export const generateMetadata = appTitle('ticket');
  * denetim kaydına yazar) + bilet sahibinin adı (`getMe`). Bilet verisi sunucuda okunmaz ve HTML'e gömülmez: tarayıcı
  * Go'dan doğrudan okur (`TicketProvider`). Kayıt yoksa ya da başkasınınsa "Bu bilet bulunamadı." (Go 404).
  */
-export default async function Page({ params }: Props) {
+async function Page({ params }: Props) {
   await initLocale(params);
   const { kayit } = await params;
   const [t, registration, me] = await Promise.all([
@@ -74,3 +75,5 @@ export default async function Page({ params }: Props) {
     </main>
   );
 }
+
+export default wholePage(Page);

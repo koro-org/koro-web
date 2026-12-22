@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { buttonVariants } from '@/components/ui/button';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { AyarKarti, AyarMetni } from '@/features/me/components/site-page';
@@ -21,7 +22,7 @@ export const generateMetadata = titleMetadata('settings.sections.account.title')
  * Kabul ettiğin koşullar (sürüm + tarih; metin `/ayarlar/kullanim-kosullari`), Hesabını kapat (KVKK silme talebi:
  * Kişisel veriler sayfası silme türü seçili açılır, yeniden kimlik doğrulamasıyla). Parola Güvenlik'te.
  */
-export default async function Page({ params }: LocaleParams) {
+async function Page({ params }: LocaleParams) {
   await initLocale(params);
   const [t, format, me] = await Promise.all([
     getTranslations('settings'),
@@ -65,3 +66,5 @@ export default async function Page({ params }: LocaleParams) {
     </SettingsPage>
   );
 }
+
+export default wholePage(Page);

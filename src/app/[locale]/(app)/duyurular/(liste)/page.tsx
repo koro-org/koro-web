@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { BosDurum } from '@/components/koro/bos-durum';
+import { wholePage } from '@/components/shell/whole-page';
 import { buttonVariants } from '@/components/ui/button';
 import { kindHref, KindNav } from '@/features/feed/components/kind-nav';
 import { OpportunityStrip } from '@/features/feed/components/opportunity-strip';
@@ -27,7 +28,7 @@ const INVALID_CURSOR = 'page.invalid_cursor';
  * çipleri `?tur=` (WEB-084, Go'ya kanonik tür kümesi). Kişisel okuma, önbellek yok. İmleç tür kümesine bağlı: çip
  * imleci düşürür, başka süzgecin imleci ilk sayfaya döner. Eski "Keşfet" sekmesi yok (prototipte yok; ticket notu).
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { locale, cursor } = await readMineList(props);
   const kind = readKindFilter((await props.searchParams)[KIND_PARAM]);
   const [t, page] = await Promise.all([
@@ -73,3 +74,5 @@ export default async function Page(props: ListPageProps) {
     </>
   );
 }
+
+export default wholePage(Page);

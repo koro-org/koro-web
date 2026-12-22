@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { SettingsPage } from '@/features/settings/components/settings-page';
 import { TermsDocument } from '@/features/consent/terms-document';
@@ -13,7 +14,7 @@ export const generateMetadata = titleMetadata('settings.sections.terms.title');
  * durumu. Kabul gerekiyorsa `(app)` düzenindeki `TermsGate` bu sayfanın yerine kabul ekranını çizer; burası yalnız
  * kabul edilmiş durumu gösterir.
  */
-export default async function Page({ params }: LocaleParams) {
+async function Page({ params }: LocaleParams) {
   await initLocale(params);
   const [t, format, me] = await Promise.all([
     getTranslations('terms.page'),
@@ -42,3 +43,5 @@ export default async function Page({ params }: LocaleParams) {
     </SettingsPage>
   );
 }
+
+export default wholePage(Page);

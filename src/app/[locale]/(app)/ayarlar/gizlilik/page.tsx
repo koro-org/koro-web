@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { HashFocus } from '@/components/hash-focus';
+import { wholePage } from '@/components/shell/whole-page';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { noticeAudience } from '@/features/consent/notices';
 import { AccessGrants, CompanyBlocks } from '@/features/kvkk/components/access-grants';
@@ -42,7 +43,7 @@ export const generateMetadata = titleMetadata('settings.sections.privacy.title')
  * şirketler" kısayolu (`ACCESS_GRANTS_PATH`) doğrudan Şirket erişimleri bölümünü açar: yükleniyor ekranından sonra da
  * çapaya kaydırılır ve başlığa odaklanılır (`HashFocus`, WEB-178).
  */
-export default async function Page({ params }: LocaleParams) {
+async function Page({ params }: LocaleParams) {
   await initLocale(params);
   const [t, me, privacy, consents, grants, blocks] = await Promise.all([
     getTranslations('privacy'),
@@ -86,3 +87,5 @@ export default async function Page({ params }: LocaleParams) {
     </SettingsPage>
   );
 }
+
+export default wholePage(Page);

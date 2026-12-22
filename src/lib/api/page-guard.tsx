@@ -3,6 +3,8 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { ArriveWhole } from '@/components/shell/arrive-whole';
+
 import { ApiError } from './server';
 
 /**
@@ -11,14 +13,14 @@ import { ApiError } from './server';
  * `fetchMine` içinde girişe yönlenir; diğer hatalar hata sınırına düşer.
  *
  * Kural: bütün okumalar `render` içinde **beklenir**, dönen JSX yalnız sunum yapar (iç bileşen veri çekerse onun hatası
- * buraya ulaşmaz).
+ * buraya ulaşmaz). İçerik tek parça gelir (`ArriveWhole`, WEB-220): JavaScript'siz okurda hiçbir satırı kaybolmaz.
  */
 export async function guardPage(
   render: () => Promise<ReactNode>,
   forbidden: (code: string | undefined) => ReactNode,
 ): Promise<ReactNode> {
   try {
-    return await render();
+    return <ArriveWhole>{await render()}</ArriveWhole>;
   } catch (error) {
     if (error instanceof ApiError) {
       if (error.status === 403) return forbidden(error.code);
