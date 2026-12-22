@@ -7,7 +7,7 @@ import { useTermsGate } from '@/components/forms/terms-retry';
 import { useCooldown } from '@/lib/forms/cooldown';
 import { problemOutcome } from '@/lib/forms/problem-fields';
 import { useReportProblem } from '@/lib/api/problem-boundary';
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 
 export type ActionResult<T> = { ok: true; value: T } | { ok: false };
 

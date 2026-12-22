@@ -10,8 +10,8 @@ import { SectionCard } from '@/components/ui/card';
 import { getMe } from '@/lib/api/generated/endpoints/identity/identity';
 import { okData } from '@/lib/api/http';
 
-import { termsToAccept } from './terms';
-import { TermsAcceptanceForm } from './terms-acceptance';
+import type { TermsAcceptanceForm } from './terms-acceptance';
+import { termsToAccept } from './terms-status';
 
 /** Kabul edilecek sürüm; `true` = Go artık kabul istemiyor (başka sekmede kabul edildi), `null` = kabul edilemez. */
 async function pendingTerms(): Promise<string | true | null> {
@@ -24,26 +24,37 @@ async function pendingTerms(): Promise<string | true | null> {
   }
 }
 
+type Prompt = { noticeVersionId: string; Form: typeof TermsAcceptanceForm };
+
+const loadForm = () =>
+  import('./terms-acceptance').then(
+    (module) => module.TermsAcceptanceForm,
+    () => null,
+  );
+
 /**
  * Go 403 `consent.terms_acceptance_required` (BE-124) → kullanım koşulları kabul diyaloğu (WEB-009; `StepUpProvider`
  * deseni). Hata gövdesi sürüm taşımaz: güncel sürüm `getMe.terms`'ten okunur (ham fonksiyon, önbellek yok). Kabul
  * edilince bekleyen istek bir kez yinelenir (`useTermsGate`); vazgeçilir, `getMe` okunamaz ya da yayımlı sürüm yoksa
  * ilk hata gösterilir. Diyaloğun içindeki formlar kapıyı görmez (`null`): kabul isteği kendini yeniden tetiklemez.
  * Kök düzende (`[locale]/layout.tsx`): oturumlu alan, public sayfa eylemleri ve org panelleri aynı diyaloğu kullanır.
+ * Form (Markdown işleyicisi, zod, react-hook-form) yalnız gerekince iner (WEB-211): her sayfa taşımasın. İndirilemezse
+ * kabul alınamamış sayılır, ilk hata gösterilir.
  */
 export function TermsPromptProvider({ children }: { children: ReactNode }) {
-  const [noticeVersionId, setNoticeVersionId] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState<Prompt | null>(null);
   const pending = useRef<((accepted: boolean) => void) | null>(null);
 
   const finish = useCallback((accepted: boolean) => {
     pending.current?.(accepted);
     pending.current = null;
-    setNoticeVersionId(null);
+    setPrompt(null);
   }, []);
 
   const show = useCallback(async (onMissing: (accepted: boolean) => void) => {
     const target = await pendingTerms();
-    if (typeof target === 'string') setNoticeVersionId(target);
+    const Form = typeof target === 'string' ? await loadForm() : null;
+    if (typeof target === 'string' && Form) setPrompt({ noticeVersionId: target, Form });
     else onMissing(target === true);
   }, []);
 
@@ -61,10 +72,10 @@ export function TermsPromptProvider({ children }: { children: ReactNode }) {
 
   return (
     <TermsPromptContext.Provider value={request}>
-      {noticeVersionId ? (
+      {prompt ? (
         <TermsPromptContext.Provider value={null}>
           <TermsPrompt
-            noticeVersionId={noticeVersionId}
+            {...prompt}
             onDone={finish}
             onStale={() => void show((accepted) => finish(accepted))}
           />
@@ -77,10 +88,10 @@ export function TermsPromptProvider({ children }: { children: ReactNode }) {
 
 function TermsPrompt({
   noticeVersionId,
+  Form,
   onDone,
   onStale,
-}: {
-  noticeVersionId: string;
+}: Prompt & {
   onDone: (accepted: boolean) => void;
   onStale: () => void;
 }) {
@@ -91,7 +102,7 @@ function TermsPrompt({
         {t('title')}
       </h2>
       <p>{t('intro')}</p>
-      <TermsAcceptanceForm
+      <Form
         id="terms-prompt"
         noticeVersionId={noticeVersionId}
         onAccepted={() => onDone(true)}

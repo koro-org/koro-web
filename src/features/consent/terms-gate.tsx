@@ -4,7 +4,7 @@ import { getCurrentUser } from '@/features/auth/server/current-user';
 import { PhoneSection } from '@/features/security/components/phone-section';
 import { reauthKind } from '@/features/security/reauth-kind';
 
-import { termsToAccept } from './terms';
+import { termsToAccept } from './terms-status';
 import { TermsGateView } from './terms-gate-view';
 
 /**

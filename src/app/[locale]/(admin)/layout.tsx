@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { AdminShell } from '@/features/admin/components/admin-shell';
@@ -15,5 +16,9 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function Layout({ children, params }: LocaleParams & { children: ReactNode }) {
   await initLocale(params);
-  return <AdminShell>{children}</AdminShell>;
+  return (
+    <NextIntlClientProvider>
+      <AdminShell>{children}</AdminShell>
+    </NextIntlClientProvider>
+  );
 }

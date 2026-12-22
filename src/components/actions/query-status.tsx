@@ -6,7 +6,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { noticeVariants } from '@/components/ui/notice';
 import { Spinner } from '@/components/ui/spinner';
 import { problemMessageKey } from '@/lib/api/problems';
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 
 /**
  * Tarayıcı sorgusunun (TanStack Query) yükleniyor/hata durumu: yüklenirken `role="status"`, hatada Go'nun sorun

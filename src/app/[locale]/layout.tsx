@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getTranslations } from 'next-intl/server';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 
@@ -13,6 +13,7 @@ import { ServiceWorkerRegistration } from '@/features/pwa/registration';
 import { readThemeChoice } from '@/features/theme/server';
 import { themeAttribute } from '@/features/theme/theme';
 import { ThemeProvider } from '@/features/theme/theme-provider';
+import { pickMessages, SITE_CLIENT_NAMESPACES } from '@/i18n/client-messages';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 import { routing } from '@/i18n/routing';
 import { serverEnv } from '@/lib/env';
@@ -34,6 +35,8 @@ import '../globals.css';
  * PWA (WEB-057): dilin manifesti, simgeler, tema rengi (açık/koyu) ve service worker kaydı (`features/pwa`).
  * Yazı tipi (WEB-093): Lexend Deca `next/font/local` (`app/fonts`); `--font-lexend-deca` `<html>`'de. Kısa bildirim
  * alanı `Toaster` (`toast()`; yalnız istemcide çizilir, CSP).
+ * Çeviri (WEB-211): tarayıcıya yalnız genel sitenin istemci metinleri gider (`i18n/client-messages.ts`); `(app)`, `(org)`
+ * ve `(admin)` düzenleri sözlüğün tamamını kendi `NextIntlClientProvider`'ıyla sağlar.
  * Tema (WEB-183): `koro_tema` çerezindeki tercih sunucuda `<html data-theme>`'e basılır (ilk boyamada doğru tema,
  * betik yok); `ThemeProvider` seçiciyi ve `<meta name="theme-color">`'ı (`viewport.themeColor` yerine) yönetir.
  */
@@ -60,9 +63,10 @@ export default async function LocaleLayout({
 }: LocaleParams & { children: ReactNode }) {
   const locale = await initLocale(params);
   await connection();
-  const [t, theme] = await Promise.all([
+  const [t, theme, messages] = await Promise.all([
     getTranslations({ locale, namespace: 'common' }),
     readThemeChoice(),
+    getMessages(),
   ]);
   return (
     <html lang={locale} className={lexendDeca.variable} data-theme={themeAttribute(theme)}>
@@ -70,7 +74,7 @@ export default async function LocaleLayout({
         <SkipLink className="sr-only z-50 rounded-full bg-koro-gece px-4 py-3 font-semibold text-koro-gece-ustu no-underline focus:not-sr-only focus:fixed focus:top-3 focus:left-4">
           {t('skipToContent')}
         </SkipLink>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={pickMessages(messages, SITE_CLIENT_NAMESPACES)}>
           <ThemeProvider initial={theme}>
             <Providers>
               <div className="flex flex-1 flex-col">

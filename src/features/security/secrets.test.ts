@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
  * - QR (Q-19): `otpauth_uri` ve `qr_payload` yalnız kendi bileşenlerinde, yalnız `QrCode`'a verilir; QR bileşeni
  *   SVG'yi React öğesi olarak çizer (HTML enjeksiyonu, `<img>`/`data:`/`blob:` adresi, satır içi stil yok → CSP).
  * - Uygulama kodu tarayıcı deposuna (Web Storage, IndexedDB, cookie) yazmaz. **Adlandırılmış istisnalar:**
- *   (Q-30, WEB-028) şirket sepetinin deposu `features/purchases/cart/store.ts` yalnız `sessionStorage` kullanır; yazdığı
+ *   (Q-30, WEB-028) şirket sepetinin deposu `features/purchases/cart/state.ts` yalnız `sessionStorage` kullanır; yazdığı
  *   kaydın şeması `cart/store.test.ts`'te sabittir (teklif kimliği, adet, başlık + sipariş denemesinin anahtarı; tutar ve
  *   kişisel veri yok). (WEB-058) web push kaydı `features/web-push/store.ts` yalnız `localStorage`'da tek anahtar: Go'nun
  *   abonelik kimliği + hesap kimliğinin özeti (kimlik, uç nokta, anahtar yok; `web-push/client.test.ts`), çıkışta
@@ -47,7 +47,7 @@ const offenders = (pattern: RegExp, scope: (path: string) => boolean = () => tru
   files.filter(({ path, text }) => scope(path) && pattern.test(text)).map(({ path }) => path);
 
 /** Tarayıcı deposu yasağının istisnaları (WEB-028 sepet, WEB-058 web push kaydı, WEB-152 onaya giden kulüp). */
-const CART_STORE = 'features/purchases/cart/store.ts';
+const CART_STORE = 'features/purchases/cart/state.ts';
 const WEB_PUSH_STORE = 'features/web-push/store.ts';
 const INSTAGRAM_CLUB_STORE = 'features/instagram/pending-club.ts';
 const PANEL_MENU_STORE = 'components/shell/panel-collapse.ts';

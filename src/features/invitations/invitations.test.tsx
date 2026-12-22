@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cartStore } from '@/features/purchases/cart/store';
+import * as cartState from '@/features/purchases/cart/state';
 import {
   getCreateSessionMockHandler,
   getDeleteCurrentSessionMockHandler,
@@ -180,7 +180,7 @@ describe('InvitationAccept (/davet)', () => {
 
   it('oturumlar kapandıysa önbellek ve sepetler silinir; oturum sürüyorsa dokunulmaz (WEB-036)', async () => {
     acceptBackend();
-    const clearAll = vi.spyOn(cartStore, 'clearAll');
+    const clearAll = vi.spyOn(cartState, 'clearAllCarts');
     server.use(getGetMeMockHandler(meWith([{ org_id: ORG, org_kind: 'club', role: 'member' }])));
     const first = renderWithProviders(<InvitationAccept signedIn />);
     first.client.setQueryData(['/api/v1/me'], { user_id: 'u1' });

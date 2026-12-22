@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 
@@ -30,9 +31,11 @@ export default async function Page({
   const search = await searchParams;
   return (
     <main id="main">
-      <ComponentPreview status={previewStatus(search.durum)} />
-      <KoroPreview search={search} />
-      <GrafikPreview />
+      <NextIntlClientProvider>
+        <ComponentPreview status={previewStatus(search.durum)} />
+        <KoroPreview search={search} />
+        <GrafikPreview />
+      </NextIntlClientProvider>
     </main>
   );
 }

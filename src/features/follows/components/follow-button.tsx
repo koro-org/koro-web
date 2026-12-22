@@ -9,7 +9,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { runMeAction } from '@/features/me/actions';
 import { useApiAction } from '@/lib/actions/use-api-action';
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 
 /**
  * Kulüp ve üniversite başlığının takip düğmesi (koro-design S1 `koro-profil-basligi__eylemler`): takip etmiyorsa
