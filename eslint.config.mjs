@@ -35,6 +35,43 @@ export default defineConfig([
     files: ['e2e/**/*.ts', 'e2e-real/**/*.ts'],
     rules: { 'react-hooks/rules-of-hooks': 'off' },
   },
+  {
+    // WEB-216: sahte veri ve testler gerçek günü okumaz, yoksa gün geçince kod değişmeden kırılır.
+    files: ['e2e/**/*.ts'],
+    ignores: ['e2e/clock.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          "NewExpression[callee.name='Date'][arguments.length=0]",
+          "CallExpression[callee.name='Date']",
+          "MemberExpression[object.name='Date'][property.name='now']",
+        ].map((selector) => ({
+          selector,
+          message: 'Gerçek günü okuma: `e2e/clock.ts` `E2E_NOW` (WEB-216).',
+        })),
+      ],
+    },
+  },
+  {
+    // Playwright'ın kendi `test`'i sayfaya takımın saatini vermez (WEB-216).
+    files: ['e2e/**/*.ts'],
+    ignores: ['e2e/test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@playwright/test',
+              importNames: ['test'],
+              message: '`test` ve `expect` `./test`ten alınır.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     '.next/**',
     'out/**',

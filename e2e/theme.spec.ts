@@ -86,6 +86,8 @@ test('site: Gece seçimi çereze yazılır, yenilemede sunucu HTML’i gece geli
   expect(await background(page)).not.toBe(light);
   const cookie = (await context.cookies()).find((c) => c.name === 'koro_tema');
   expect(cookie).toMatchObject({ value: 'gece', path: '/', sameSite: 'Lax' });
+  // Çerez deposunun saati tarayıcı sürecinin gerçek saatidir, sayfanınki değil.
+  // eslint-disable-next-line no-restricted-syntax
   expect(cookie!.expires - Date.now() / 1000).toBeGreaterThan(360 * 24 * 60 * 60);
   await expect(page.locator('head meta[name="theme-color"]')).toHaveCount(1);
   await expect(page.locator('head meta[name="theme-color"]')).toHaveAttribute(

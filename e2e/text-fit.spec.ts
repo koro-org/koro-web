@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 
-import { FROZEN_NOW, longNamesURL } from '../playwright.config';
+import { longNamesURL } from '../playwright.config';
+import { E2E_NOW } from './clock';
 import { CLUB_ID, COMPANY_ID } from './fixtures';
 import { LONG_NAMES_API_PORT } from './global-setup';
 import { INQUIRY_REPORT_ID } from './inquiries';
@@ -16,7 +17,7 @@ import { type FitIssue, measureTextFit } from './text-fit';
  * açılır ve sırayla 1280, 1024 ve 390 px'te ölçülür (`text-fit.ts`). 1024 px panelin en dar tablosudur: kenar çubuğu
  * açılınca içerik 768 px'tekinden az yer bulur. "Tablo olarak gör" gibi kapalı bölümler açılır. Kısaltılan metin (`…`)
  * kusur sayılmaz. Veri koşudan koşuya değişmez: isteğe göre tohumlu, önceki isteklerden bağımsız, saat durmuş
- * (`FROZEN_NOW`). Harf genişliği işletim sistemine göre birkaç piksel oynayabilir; sınırda kalan metin düzeltilir.
+ * (`E2E_NOW`). Harf genişliği işletim sistemine göre birkaç piksel oynayabilir; sınırda kalan metin düzeltilir.
  */
 
 const widthsOf = (pattern = '') => [1280, 1024, ...(TABLET_ROUTES.has(pattern) ? [768] : []), 390];
@@ -115,7 +116,7 @@ test('envanter: istisnalar ve 768 px listesi güncel', () => {
 
 /** Sayfayı bir kez açar, her genişlikte ölçer; `KNOWN` dışındaki bulgu ve eskimiş istisna testi düşürür. */
 async function measure(page: Page, path: string, pattern?: string) {
-  await page.clock.setFixedTime(FROZEN_NOW);
+  await page.clock.setFixedTime(E2E_NOW);
   await page.setViewportSize({ width: 1280, height: 900 });
   await openPage(page, path);
   const known = KNOWN.filter((entry) => entry.pattern === pattern);

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test as base } from '@playwright/test';
 
+import { CLOCK_OFFSET, setClock } from './clock';
 import { MOCK_API_PORT } from './global-setup';
 
 /**
@@ -67,6 +68,8 @@ export const test = base.extend<{ signedIn: boolean; apiPort: number }>({
     expect([...new Set([...violations, ...details])], `${page.url()}: CSP ihlali`).toEqual([]);
   },
   context: async ({ context, signedIn, apiPort }, use) => {
+    // Sayfanın saati sunucununkiyle aynı (WEB-216).
+    await context.addInitScript(setClock, { offset: CLOCK_OFFSET });
     // `__Host-` önekli Secure cookie http'de depoya yazılamaz, `route.continue` da Cookie başlığını değiştiremez;
     // Chromium ek başlığı her isteğe ekler.
     if (signedIn) await context.setExtraHTTPHeaders({ cookie: SESSION });
