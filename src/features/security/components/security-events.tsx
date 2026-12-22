@@ -1,10 +1,12 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { LoadMore } from '@/components/load-more';
 import { SectionCard } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ActionCode } from '@/features/audit/components/action-name';
 import { listMySecurityEvents } from '@/lib/api/generated/endpoints/audit/audit';
 import type { SecurityEventDTO, SecurityEventList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
@@ -25,7 +27,7 @@ export function SecurityEvents({ first }: { first: SecurityEventList }) {
   );
   const when = (value: string) =>
     format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
-  const label = (key: string, fallback: string) =>
+  const label = (key: string, fallback: ReactNode) =>
     t.has(key as never) ? t(key as never) : fallback;
 
   return (
@@ -38,7 +40,7 @@ export function SecurityEvents({ first }: { first: SecurityEventList }) {
             <p>
               <time dateTime={e.occurred_at}>{when(e.occurred_at)}</time>
               {' · '}
-              {label(actionKey(e.action), e.action)}
+              {label(actionKey(e.action), <ActionCode action={e.action} />)}
               {' · '}
               {t(`outcomes.${e.outcome}`)}
             </p>

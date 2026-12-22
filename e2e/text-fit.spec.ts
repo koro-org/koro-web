@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 
-import { longNamesURL } from '../playwright.config';
+import { FROZEN_NOW, longNamesURL } from '../playwright.config';
 import { COMPANY_ID } from './fixtures';
 import { LONG_NAMES_API_PORT } from './global-setup';
 import { INQUIRY_REPORT_ID } from './inquiries';
@@ -15,7 +15,8 @@ import { type FitIssue, measureTextFit } from './text-fit';
  * envanteri (`routes.ts`) uzun kurum, etkinlik ve kişi adlarıyla (`long-names.ts`; kendi API taklidi ve Next sunucusu)
  * açılır ve sırayla 1280, 1024 ve 390 px'te ölçülür (`text-fit.ts`). 1024 px panelin en dar tablosudur: kenar çubuğu
  * açılınca içerik 768 px'tekinden az yer bulur. "Tablo olarak gör" gibi kapalı bölümler açılır. Kısaltılan metin (`…`)
- * kusur sayılmaz.
+ * kusur sayılmaz. Veri koşudan koşuya değişmez: isteğe göre tohumlu, önceki isteklerden bağımsız, saat durmuş
+ * (`FROZEN_NOW`). Harf genişliği işletim sistemine göre birkaç piksel oynayabilir; sınırda kalan metin düzeltilir.
  */
 
 const widthsOf = (pattern = '') => [1280, 1024, ...(TABLET_ROUTES.has(pattern) ? [768] : []), 390];
@@ -54,7 +55,6 @@ const KNOWN: readonly { pattern: string; text: RegExp; reason: string }[] = [
   { pattern: '/kulup/[org]/denetim', ...AUDIT_CODE },
   { pattern: '/sirket/[org]/denetim', ...AUDIT_CODE },
   { pattern: '/universite/[org]/denetim', ...AUDIT_CODE },
-  { pattern: '/ayarlar/guvenlik', ...AUDIT_CODE },
 ];
 
 const ROUTES = listRoutes().filter((route) => !REDIRECTS.has(route.pattern));
@@ -71,7 +71,13 @@ const VIEWS: readonly { name: string; path: string }[] = [
   },
 ];
 
-test.use({ baseURL: longNamesURL, apiPort: LONG_NAMES_API_PORT, reducedMotion: 'reduce' });
+test.use({
+  baseURL: longNamesURL,
+  apiPort: LONG_NAMES_API_PORT,
+  reducedMotion: 'reduce',
+  // Linux'ta ipuçlu (hinting) harf genişliği macOS'takinden farklı olabilir; kapatınca iki sistem birbirine yaklaşır.
+  launchOptions: { args: ['--font-render-hinting=none'] },
+});
 
 /** Yazı tipi, akan içerik ve boyut değişimi yerleşti: iki kare sonra ölçülür. */
 async function settle(page: Page) {
@@ -114,6 +120,7 @@ test('envanter: istisnalar ve 768 px listesi güncel', () => {
 
 /** Sayfayı bir kez açar, her genişlikte ölçer; `KNOWN` dışındaki bulgu ve eskimiş istisna testi düşürür. */
 async function measure(page: Page, path: string, pattern?: string) {
+  await page.clock.setFixedTime(FROZEN_NOW);
   await page.setViewportSize({ width: 1280, height: 900 });
   await openPage(page, path);
   const known = KNOWN.filter((entry) => entry.pattern === pattern);

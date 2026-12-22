@@ -31,6 +31,7 @@ import { getStudentsMock } from '@/lib/api/generated/endpoints/students/students
 import { getTalentMock } from '@/lib/api/generated/endpoints/talent/talent.msw';
 
 import { FIXTURE_ORG_KINDS, fixtureHandlers } from './fixtures';
+import { INQUIRIES_RESET_PATH } from './inquiries';
 import { RAW_HEADER } from './pipeline';
 
 /**
@@ -172,9 +173,14 @@ let queue: Promise<unknown> = Promise.resolve();
 /** Tek isteğin yanıtı (sıralı; faker tohumu isteğe bağlı). Eşleşmeyen istek 404 problem+json. */
 export function respond(
   request: Request,
+  { stateless = false }: { stateless?: boolean } = {},
 ): Promise<{ status: number; headers: Headers; body: string }> {
   const run = async () => {
     const url = new URL(request.url);
+    if (stateless) {
+      const reset = new URL(INQUIRIES_RESET_PATH, url);
+      await getResponse(fixtureHandlers, new Request(reset, { method: 'POST' }));
+    }
     faker.seed(seedFor(`${request.method} ${url.pathname}${url.search}`));
     // Sabit veri önce; yalnız üretilmiş yanıt yoldaki org'a uyarlanır (`adoptOrg`).
     const fixed = await getResponse(fixtureHandlers, request.clone());
@@ -206,10 +212,13 @@ export function respond(
   return next;
 }
 
-/** `transform`: başarılı JSON yanıtının son hâli (WEB-206 uzun adlar). */
+/**
+ * `transform`: başarılı JSON yanıtının son hâli (WEB-206 uzun adlar). `stateless`: talepler her istekten önce başa alınır;
+ * ayrıntısını açmak talebi listede "okundu" yapar, yanıt yoksa önceki isteklere bağlı kalır.
+ */
 export function startMockApi(
   port: number,
-  transform?: (body: unknown) => unknown,
+  { transform, stateless }: { transform?: (body: unknown) => unknown; stateless?: boolean } = {},
 ): Promise<Server> {
   const server = createServer((req, res) => {
     const chunks: Buffer[] = [];
@@ -228,7 +237,7 @@ export function startMockApi(
         return;
       }
       waitWhileHeld(request)
-        .then(() => respond(request))
+        .then(() => respond(request, { stateless }))
         .then(({ status, headers, body: out }) => {
           headers.delete('content-length');
           headers.delete('content-encoding');
