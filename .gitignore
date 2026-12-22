@@ -16,7 +16,7 @@ blob-report/
 lighthouse-report/
 .opengrep-rules/
 # gerçek backend'li e2e'nin koşu durumu (WEB-055; sentetik hesapların TOTP sırrı)
-e2e-real/.state.json
+e2e-real/.state/
 
 # üretilen API istemcisi (npm install sonrası `npm run api:gen`)
 src/lib/api/generated/

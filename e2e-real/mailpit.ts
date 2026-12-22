@@ -10,7 +10,12 @@ type SearchResult = { messages?: MessageSummary[] };
 type Message = { Text?: string; HTML?: string };
 
 /** Go'nun e-posta bağlantı yolları (koro-backend `internal/platform/applink`). */
-export type EmailLinkKind = 'verify-email' | 'reset-password';
+const LINK_PATHS = {
+  'verify-email': '/auth/verify-email',
+  'reset-password': '/auth/reset-password',
+  'accept-invitation': '/invitations/accept',
+} as const;
+export type EmailLinkKind = keyof typeof LINK_PATHS;
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(`${MAILPIT_URL}${path}`, {
@@ -30,7 +35,7 @@ export async function emailLink(
   { since, timeoutMs = 60_000 }: { since: Date; timeoutMs?: number },
 ): Promise<string> {
   const query = encodeURIComponent(`to:"${to}"`);
-  const pattern = new RegExp(`https?://[^\\s"'<>]+(/auth/${kind}#token=[A-Za-z0-9_-]+)`);
+  const pattern = new RegExp(`https?://[^\\s"'<>]+(${LINK_PATHS[kind]}#token=[A-Za-z0-9_-]+)`);
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const list = await getJson<SearchResult>(`/api/v1/search?query=${query}&limit=20`);
