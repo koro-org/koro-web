@@ -8,12 +8,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { displayText } from '@/features/conversations/model';
 import { Link } from '@/i18n/navigation';
 import { adminListReports } from '@/lib/api/generated/endpoints/feed/feed';
-import type {
-  AdminListReportsParams,
-  AdminReportDTO,
-  AdminReportList,
-} from '@/lib/api/generated/model';
-import { useCursorPages } from '@/lib/api/cursor-pages';
+import type { AdminListReportsParams, AdminReportDTO } from '@/lib/api/generated/model';
+import { type CursorPage, useCursorPages } from '@/lib/api/cursor-pages';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 import { useEnumLabel } from '../../components/use-enum-label';
@@ -32,7 +28,7 @@ export function ReportList({
   first,
 }: {
   params: AdminListReportsParams;
-  first: AdminReportList;
+  first: CursorPage<AdminReportDTO>;
 }) {
   const t = useTranslations('admin.moderation.reports');
   const label = useEnumLabel();
