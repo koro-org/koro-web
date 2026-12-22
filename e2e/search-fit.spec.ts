@@ -97,6 +97,12 @@ for (const { ad, prefix, m } of LOCALES) {
         // Kutu yalnız oturumsuz ve ≥ 1024 px; altında büyüteç düğmesi (`SiteSearchButton`) var.
         await page.goto(`${prefix}/kaynaklar`);
         const input = page.getByRole('banner').getByRole('searchbox');
+        // Oturum okunurken üst çubuğun yedeği durur (`PublicHeader`); React yerini load'dan sonra değiştirebilir (~300 ms
+        // toplu gösterim), kopan kutunun ölçüsü yoktur. Yedekte "Giriş yap" basılmaz (`SESSION_PENDING_CLASS`).
+        await expect(
+          page.getByRole('banner').getByRole('link', { name: m.site.account.signIn }),
+          'gerçek üst çubuk geldi',
+        ).toHaveCSS('pointer-events', 'auto');
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 900 });
           if (width < 1024) {
