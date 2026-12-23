@@ -16,8 +16,8 @@ import { RevokeSession } from './revoke-session';
 /**
  * Açık oturumlarım (`listMySessions`; Go IP ve tarayıcı bilgisi döndürmez), tek tek kapatma (`RevokeSession`) ve
  * diğerlerinin hepsini kapatma (`RevokeOtherSessions`; başka oturum varsa). İkisi de yeniden doğrulama ister; bitince
- * odak başlığa geçer, sonuç duyurulur; ikisi de yapışkan üst çubuğun altından çıkar (`scroll-mt-36`: oturumlu çubuk
- * 360 px'te üç satır, 137 px). Bu oturum kapatılmaz; ondan çıkmak için üst şeritteki çıkış düğmesi.
+ * odak başlığa geçer, sonuç duyurulur; ikisi de yapışkan üst çubuğun altından çıkar (`--ust-cubuk-yukseklik`; 8 px odak
+ * halkasının payı). Bu oturum kapatılmaz; ondan çıkmak için üst şeritteki çıkış düğmesi.
  */
 export function SessionsList({ first, reauth }: { first: MySessionList; reauth: ReauthKind }) {
   const t = useTranslations('security.sessions');
@@ -36,7 +36,12 @@ export function SessionsList({ first, reauth }: { first: MySessionList; reauth: 
 
   return (
     <section aria-labelledby="sessions-title">
-      <h2 id="sessions-title" ref={title} tabIndex={-1} className="scroll-mt-36">
+      <h2
+        id="sessions-title"
+        ref={title}
+        tabIndex={-1}
+        className="scroll-mt-[calc(var(--ust-cubuk-yukseklik)+8px)]"
+      >
         {t('title')}
       </h2>
       <div role="status">{result ? <p>{result}</p> : null}</div>

@@ -213,7 +213,7 @@
   --kose-girdi: 14px; /* girdi köşesi (= rounded-md) */
   --kenar: 16px; /* site yan boşluğu, 640 üstü 24 */
   --kap-en: 1200px; /* site içerik genişliği */
-  --ust-cubuk-yukseklik: 93px; /* site üst çubuğu (iki satır + çizgi), 1024 üstü 73 */
+  --ust-cubuk-yukseklik: 93px; /* site üst çubuğu (iki satır + çizgi), 1024 üstü 73; üç satırlı hâli aşağıda */
   --panel-yan: 240px;
   --panel-ust: 56px;
   --panel-kontrol: 36px;
@@ -236,6 +236,27 @@
   :root {
     --ust-cubuk-yukseklik: 73px;
     --site-filtre: 77px;
+  }
+}
+/*
+ * Üst çubuğun üç satırlı hâli (WEB-234): sağ uç logonun (106 px) yanına 24 px arayla sığmayınca kendi satırına iner.
+ * Oturumluda sağ uç dört düğmedir (220 px): 382 px altında. Oturumsuzda genişliği "Giriş yap" yazısı belirler: Türkçe
+ * 366, İngilizce ("Sign in") 350 px altında. `[hidden]` içindeki çubuk sayılmaz: akışla gelen oturumlu çubuk betikle
+ * yerine konana dek gizlidir, betik yoksa hep oturumsuz yedeği görünür.
+ */
+@media (width < 382px) {
+  :root:has([data-ust-cubuk='oturumlu']:not([hidden] *)) {
+    --ust-cubuk-yukseklik: 137px;
+  }
+}
+@media (width < 366px) {
+  :root:lang(tr) {
+    --ust-cubuk-yukseklik: 137px;
+  }
+}
+@media (width < 350px) {
+  :root {
+    --ust-cubuk-yukseklik: 137px;
   }
 }
 
