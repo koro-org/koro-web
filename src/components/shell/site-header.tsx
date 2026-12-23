@@ -18,7 +18,9 @@ export const VITRIN_ATTRIBUTE = 'data-koro-vitrin';
  * `SiteNav`), oturumsuzken geniş ekranda arama kutusu (`search`, `SiteSearch`) ve sağ uç (`end`: arama düğmesi +
  * Giriş yap / Kayıt ol ya da arama + zil + hesap menüsü). 1024 px altında iki satır: üstte logo ve sağ uç, altta ana
  * menü (yatay kayar; düğme arkasında menü yok). 1024–1279 px'te arama kutulu çubuğun aralıkları daralır: menü de
- * kutunun yer tutucusu da kesilmez (WEB-195, `e2e/search-fit.spec.ts`). Yapışkan; yüksekliği `--ust-cubuk-yukseklik` (93 / 1024 üstü 73 px).
+ * kutunun yer tutucusu da kesilmez (WEB-195, `e2e/search-fit.spec.ts`). Yapışkan; yüksekliği `--ust-cubuk-yukseklik`
+ * (93 / 1024 üstü 73 px; sağ uç logonun yanına sığmayınca üç satır, 137). Çubuğun öğesi, yazısı ya da aralığı
+ * değişirse `globals.css`'teki eşikler de değişir (`e2e/top-bar-offset.spec.ts`).
  */
 export function SiteTopBar({
   nav,
@@ -33,7 +35,10 @@ export function SiteTopBar({
   signedIn?: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b bg-background text-foreground">
+    <header
+      data-ust-cubuk={signedIn ? 'oturumlu' : 'oturumsuz'}
+      className="sticky top-0 z-30 border-b bg-background text-foreground"
+    >
       <div
         className={cn(
           'flex min-h-16 koro-kap flex-wrap items-center gap-x-6 lg:min-h-18 lg:flex-nowrap',

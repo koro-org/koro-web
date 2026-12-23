@@ -69,7 +69,10 @@ async function Page({ params }: LocaleParams) {
           <VerificationRequired />
         )}
       </section>
-      <section aria-labelledby={CONSENTS_SECTION_ID} className="scroll-mt-24 pt-8">
+      <section
+        aria-labelledby={CONSENTS_SECTION_ID}
+        className="scroll-mt-[max(6rem,var(--ust-cubuk-yukseklik))] pt-8"
+      >
         <BolumBasligi id={CONSENTS_SECTION_ID}>{t('page.consents')}</BolumBasligi>
         <ConsentsManager
           consents={consents}
@@ -77,7 +80,10 @@ async function Page({ params }: LocaleParams) {
           mirroredInForm={Boolean(privacy)}
         />
       </section>
-      <section aria-labelledby={ACCESS_GRANTS_SECTION_ID} className="scroll-mt-24 pt-8">
+      <section
+        aria-labelledby={ACCESS_GRANTS_SECTION_ID}
+        className="scroll-mt-[max(6rem,var(--ust-cubuk-yukseklik))] pt-8"
+      >
         <BolumBasligi id={ACCESS_GRANTS_SECTION_ID}>{t('page.accessGrants')}</BolumBasligi>
         <div className="flex flex-col gap-4">
           <AccessGrants first={grants} />

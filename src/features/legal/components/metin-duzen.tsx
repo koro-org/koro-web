@@ -19,7 +19,7 @@ import { LEGAL_PATHS } from '../paths';
  */
 export const metinSinifi = cn(
   'max-w-[72ch] text-[17px] leading-[26px]',
-  '[&_h2]:my-0 [&_h2]:scroll-mt-22 [&_h2]:pt-4 [&_h2]:pb-3 [&_h2]:text-2xl [&_h2]:leading-[30px] [&_h2]:font-bold [&_h2]:tracking-[-0.02em]',
+  '[&_h2]:my-0 [&_h2]:scroll-mt-[max(5.5rem,var(--ust-cubuk-yukseklik))] [&_h2]:pt-4 [&_h2]:pb-3 [&_h2]:text-2xl [&_h2]:leading-[30px] [&_h2]:font-bold [&_h2]:tracking-[-0.02em]',
   '[&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:leading-6 [&_h3]:font-bold',
   '[&_h2:not(:first-child)]:mt-6 [&_section+section]:mt-6 [&_p]:mb-0 [&_p+p]:mt-3 [&>p+div]:mt-3 [&_ul]:mt-3 [&_ol]:mt-3',
   '[&_code]:rounded-md [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-px [&_code]:text-[15px]',
@@ -69,7 +69,11 @@ export function MetinBolumu({
   children: ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-b`} className="mb-0 scroll-mt-22">
+    <section
+      id={id}
+      aria-labelledby={`${id}-b`}
+      className="mb-0 scroll-mt-[max(5.5rem,var(--ust-cubuk-yukseklik))]"
+    >
       <h2 id={`${id}-b`}>{title}</h2>
       {children}
     </section>
