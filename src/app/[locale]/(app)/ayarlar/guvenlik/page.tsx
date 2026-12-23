@@ -36,15 +36,16 @@ async function Page({ params }: LocaleParams) {
   const reauth = reauthKind(me.mfa_enabled);
   // Alanı göndermeyen sürümde `false`: formlar açık kalır, Go'nun 409'u gösterilir.
   const requiredByRole = me.mfa_required_by_role ?? false;
+  const smsMfaEnabled = me.phone?.sms_mfa_enabled ?? false;
   return (
     <SettingsPage title={t('sections.security.title')}>
       <AyarKarti id="parola" title={t('password.title')}>
         <AyarMetni>{t('password.intro')}</AyarMetni>
-        <PasswordSheet mfaEnabled={me.mfa_enabled} />
+        <PasswordSheet mfaEnabled={me.mfa_enabled} smsMfaEnabled={smsMfaEnabled} />
       </AyarKarti>
       <MfaSection
         enabled={me.mfa_enabled}
-        smsMfaEnabled={me.phone?.sms_mfa_enabled ?? false}
+        smsMfaEnabled={smsMfaEnabled}
         requiredByRole={requiredByRole}
       />
       <PhoneSection

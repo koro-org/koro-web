@@ -24,7 +24,13 @@ describe('EmailChangeForm', () => {
   it('MFA’sız hesap: yeni adres + parola kanıtı; sonuç metni tek', async () => {
     const calls = recorder();
     server.use(getRequestEmailChangeMockHandler(async (info) => (await calls.record(info), {})));
-    renderWithProviders(<EmailChangeForm currentEmail="deniz@ornek.example" mfaEnabled={false} />);
+    renderWithProviders(
+      <EmailChangeForm
+        currentEmail="deniz@ornek.example"
+        mfaEnabled={false}
+        smsMfaEnabled={false}
+      />,
+    );
     const user = userEvent.setup();
     expect(screen.getByText('Şu anki adresin: deniz@ornek.example')).toBeTruthy();
     expect(screen.queryByLabelText('Doğrulama kodu')).toBeNull();
@@ -43,7 +49,9 @@ describe('EmailChangeForm', () => {
     server.use(
       problem('post', '/api/v1/me/email-change', { code: 'identity.reauth_failed', status: 403 }),
     );
-    renderWithProviders(<EmailChangeForm currentEmail="d@o.example" mfaEnabled />);
+    renderWithProviders(
+      <EmailChangeForm currentEmail="d@o.example" mfaEnabled smsMfaEnabled={false} />,
+    );
     const user = userEvent.setup();
     expect(screen.queryByLabelText('Mevcut parolan')).toBeNull();
     await user.type(screen.getByLabelText('Yeni e-posta adresi'), 'yeni@ornek.example');
@@ -60,7 +68,9 @@ describe('EmailChangeForm', () => {
     server.use(
       problem('post', '/api/v1/me/email-change', { code: 'identity.reauth_required', status: 403 }),
     );
-    renderWithProviders(<EmailChangeForm currentEmail="d@o.example" mfaEnabled={false} />);
+    renderWithProviders(
+      <EmailChangeForm currentEmail="d@o.example" mfaEnabled={false} smsMfaEnabled={false} />,
+    );
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Yeni e-posta adresi'), 'yeni@ornek.example');
     await user.type(screen.getByLabelText('Mevcut parolan'), 'x');
@@ -72,7 +82,9 @@ describe('EmailChangeForm', () => {
   it('kanıt boşsa istek gitmez', async () => {
     let calls = 0;
     server.use(getRequestEmailChangeMockHandler(() => (calls++, {})));
-    renderWithProviders(<EmailChangeForm currentEmail="d@o.example" mfaEnabled={false} />);
+    renderWithProviders(
+      <EmailChangeForm currentEmail="d@o.example" mfaEnabled={false} smsMfaEnabled={false} />,
+    );
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Yeni e-posta adresi'), 'yeni@ornek.example');
     await user.click(screen.getByRole('button', { name: 'Yeni adrese onay bağlantısı gönder' }));
@@ -85,7 +97,7 @@ describe('PasswordChangeForm', () => {
   it('MFA’sız: mevcut + yeni parola, reauth gönderilmez', async () => {
     const calls = recorder();
     server.use(getChangeMyPasswordMockHandler((info) => calls.record(info)));
-    renderWithProviders(<PasswordChangeForm mfaEnabled={false} />);
+    renderWithProviders(<PasswordChangeForm mfaEnabled={false} smsMfaEnabled={false} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Mevcut parola'), 'eski-parola-eski-parola');
     await user.type(screen.getByLabelText('Yeni parola'), 'yeni-parola-yeni-parola');
@@ -99,7 +111,7 @@ describe('PasswordChangeForm', () => {
   it('MFA’lı: ek olarak reauth.totp_code; zayıf parolada Go’nun iletisi', async () => {
     const calls = recorder();
     server.use(getChangeMyPasswordMockHandler((info) => calls.record(info)));
-    renderWithProviders(<PasswordChangeForm mfaEnabled />);
+    renderWithProviders(<PasswordChangeForm mfaEnabled smsMfaEnabled={false} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Mevcut parola'), 'eski-parola-eski-parola');
     await user.type(screen.getByLabelText('Yeni parola'), 'yeni-parola-yeni-parola');
@@ -123,7 +135,7 @@ describe('PasswordChangeForm', () => {
         errors: [{ location: 'body.new_password', message: 'weak' }],
       }),
     );
-    renderWithProviders(<PasswordChangeForm mfaEnabled={false} />);
+    renderWithProviders(<PasswordChangeForm mfaEnabled={false} smsMfaEnabled={false} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Mevcut parola'), 'eski-parola-eski-parola');
     await user.type(screen.getByLabelText('Yeni parola'), 'parola');
@@ -146,7 +158,7 @@ describe('PasswordChangeForm', () => {
         ],
       }),
     );
-    renderWithProviders(<PasswordChangeForm mfaEnabled={false} />);
+    renderWithProviders(<PasswordChangeForm mfaEnabled={false} smsMfaEnabled={false} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Mevcut parola'), 'eski-parola-eski-parola');
     await user.type(screen.getByLabelText('Yeni parola'), 'ayse-kaya-1990');
