@@ -336,9 +336,7 @@ for (const { name, session, title, form, path, plain, menu, logout } of BEHIND_G
       logouts += 1;
       return route.fulfill({ status: 204 });
     });
-    // Kurum seçici dışında bütün sayfa: görünür metni adında geçmiyor (bilinen bulgu, `club-inquiries.spec.ts`).
-    const wholePage = new AxeBuilder({ page }).exclude('[data-slot="popover-trigger"].min-h-10');
-    expect(await axeViolations(wholePage)).toEqual([]);
+    expect(await axeViolations(new AxeBuilder({ page }))).toEqual([]);
 
     const items = page.getByRole('menuitem');
     const item = page.getByRole('menuitem', { name: logout, exact: true });

@@ -36,7 +36,8 @@ export type SwitcherGroup = { kind: PanelKind; orgs: readonly SwitcherOrg[] };
 
 /**
  * Kurum seçici (07 §3.3 `KurumSecici`; WEB-096): yan menünün tepesinde kurumun logosu ve adı hep görünür (menü
- * daralınca yalnız logo; ad ekran okuyucuda kalır). Açılınca yönettiğin kurumlar türe göre gruplu (Kulüplerim,
+ * daralınca yalnız logo; ad ekran okuyucuda kalır). Düğmenin adı içeriğinden gelir (`aria-label` değil): görünen ad ve
+ * tür adda aynı sırayla geçer (WCAG 2.5.3; WEB-230). Açılınca yönettiğin kurumlar türe göre gruplu (Kulüplerim,
  * Şirketlerim, Üniversitelerim), 5'ten fazlasında arama ve ayrı satırda "Kişisel alana dön". Liste yalnız gezinme
  * kolaylığıdır; panel açılınca karar yine Go'nun.
  *
@@ -72,15 +73,15 @@ export function OrgSwitcher({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={t('trigger', { name: current.name })}
           className="flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md p-1.5 text-left hover:bg-background/70 group-data-[collapsed=true]/panel:justify-center"
         >
           <OrgMark name={current.name} logo={current.logo} />
           <span className="flex min-w-0 flex-1 flex-col group-data-[collapsed=true]/panel:sr-only">
-            <span className="truncate text-sm leading-5 font-semibold">{current.name}</span>
+            <span className="truncate text-sm leading-5 font-semibold">{current.name}</span>{' '}
             <span className="truncate text-xs leading-4 text-muted-foreground">
               {tKinds(current.kind)}
-            </span>
+            </span>{' '}
+            <span className="sr-only">{t('trigger')}</span>
           </span>
           <ChevronsUpDownIcon
             aria-hidden="true"

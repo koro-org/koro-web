@@ -30,10 +30,7 @@ async function expectNoAxeViolations(page: Page, label: string) {
       );
     await Promise.all(ending.map((a) => a.finished.catch(() => undefined)));
   });
-  // Kabuğun kurum seçicisi (geniş ekranda yan menüde) bu işten önce de `label-content-name-mismatch` veriyor
-  // (görünür ad aria-label'da yok); WEB-186 kapsamı dışında, ticket notunda. Sayfanın geri kalanı denetlenir.
   const { violations } = await new AxeBuilder({ page })
-    .exclude('[data-slot="popover-trigger"].min-h-10')
     .options({
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
     })

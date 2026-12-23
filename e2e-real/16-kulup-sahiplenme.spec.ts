@@ -90,7 +90,7 @@ async function expectClubAdmin(page: Page, email: string, clubId: string, clubNa
   // Başlık her kulüpte "Ana sayfa" (WEB-197): hangi kulübün paneli olduğunu kurum seçici söyler.
   await expect(
     page.getByRole('button', {
-      name: fmt(tr.org.switcher.trigger, { name: clubName }),
+      name: `${clubName} ${tr.org.kinds.club} ${tr.org.switcher.trigger}`,
       exact: true,
     }),
   ).toBeVisible();
