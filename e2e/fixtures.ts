@@ -227,6 +227,8 @@ const ME = getGetMeResponseMock({
   signup_details_unconfirmed: false,
   locale: 'tr-TR',
   mfa_enabled: true,
+  // Platform yöneticisi: rolü doğrulama uygulamasını zorunlu kılar (WEB-228); rolsüz okurda `false`.
+  mfa_required_by_role: true,
   signup_persona: 'student',
   capabilities: [],
   memberships: [
@@ -2093,6 +2095,7 @@ export const fixtureHandlers = [
     return HttpResponse.json({
       ...ME,
       mfa_enabled: false,
+      mfa_required_by_role: false,
       platform_roles: [],
       memberships: [],
       phone: { ...ME.phone, ...phone },
@@ -2192,7 +2195,8 @@ export const fixtureHandlers = [
   })),
   getGetMeMockHandler(({ request }) => {
     const cookie = request.headers.get('cookie');
-    if (cookie?.includes(`=${PLAIN_SESSION_VALUE}`)) return { ...ME, platform_roles: [] };
+    if (cookie?.includes(`=${PLAIN_SESSION_VALUE}`))
+      return { ...ME, platform_roles: [], mfa_required_by_role: false };
     if (cookie?.includes(`=${DPO_SESSION_VALUE}`)) return { ...ME, platform_roles: ['dpo'] };
     if (hasSession(request, MFA_SETUP_SESSION_VALUE)) return { ...ME, mfa_enabled: false };
     return ME;

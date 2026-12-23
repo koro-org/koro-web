@@ -180,6 +180,18 @@ export const AUDIT_ACTION_RULE = ${JSON.stringify(auditActionRule, null, 2)} as 
 `,
 );
 
+// 5. Denetim kaydının tür listesi (BE-312): enum değil, yeni tür gelebilir; bilinmeyen değer olduğu gibi gösterilir.
+const auditResourceTypes = required(
+  schemas.AuditEventDTO?.properties?.resource_type?.['x-koro-audit-resource-types'],
+  'AuditEventDTO.resource_type x-koro-audit-resource-types',
+);
+write(
+  'audit-resource-types.ts',
+  'api/openapi.yaml AuditEventDTO.resource_type x-koro-audit-resource-types',
+  `export const AUDIT_RESOURCE_TYPES = ${JSON.stringify(auditResourceTypes, null, 2)} as const;
+`,
+);
+
 console.log(
-  `gen-contract: ${problems.length} hata kodu, ${linkPaths.length} bağlantı biçimi, ${Object.keys(sortedRules).length} yükleme amacı, ${exportBaseFields.length} dışa aktarma sütunu, ${failureReasons.length} dağıtım nedeni`,
+  `gen-contract: ${problems.length} hata kodu, ${linkPaths.length} bağlantı biçimi, ${Object.keys(sortedRules).length} yükleme amacı, ${exportBaseFields.length} dışa aktarma sütunu, ${failureReasons.length} dağıtım nedeni, ${auditResourceTypes.length} denetim kaydı türü`,
 );

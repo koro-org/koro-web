@@ -23,7 +23,12 @@ export async function TermsGate({ children }: { children: ReactNode }) {
   if (!noticeVersionId) return children;
   const sections = {
     securityPhone: me.sms_available ? (
-      <LazyPhoneSection available phone={me.phone} reauth={reauthKind(me.mfa_enabled)} />
+      <LazyPhoneSection
+        available
+        phone={me.phone}
+        reauth={reauthKind(me.mfa_enabled)}
+        mfaRequiredByRole={me.mfa_required_by_role ?? false}
+      />
     ) : undefined,
   };
   return (

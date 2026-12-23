@@ -29,6 +29,7 @@ import { useApiForm } from '@/lib/forms/use-api-form';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 import { ADMIN_PAGE_SIZE } from '../../list';
+import { secondStep } from '../second-step';
 
 /**
  * Kullanıcı arama (`adminQueryUsers`, POST gövdesi; BE-128/WEB-020; 03 §5.1 `identity.user.search`: destek, DPO, platform yöneticisi). Ölçüt tam
@@ -131,6 +132,7 @@ export function UserSearch({ showPlatformRole = false }: { showPlatformRole?: bo
 
 function UserResults({ params, first }: { params: QueryUsersInputBody; first: AdminUserList }) {
   const t = useTranslations('admin.users.search');
+  const tDetail = useTranslations('admin.users.detail');
   const tStatus = useTranslations('admin.users.statuses');
   const tPersona = useTranslations('admin.users.personas');
   const format = useFormatter();
@@ -158,7 +160,7 @@ function UserResults({ params, first }: { params: QueryUsersInputBody; first: Ad
                     : u.signup_persona,
                 })}
                 {' · '}
-                {u.mfa_enabled ? t('mfaOn') : t('mfaOff')}
+                {t('mfa', { step: tDetail(secondStep(u)) })}
                 {' · '}
                 {t('createdAt', {
                   date: format.dateTime(new Date(u.created_at), { dateStyle: 'medium' }),

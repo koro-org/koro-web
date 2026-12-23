@@ -10,6 +10,7 @@ import {
   getRegenerateRecoveryCodesMockHandler,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
 import { qrPath } from '@/components/qr-code';
+import tr from '@/messages/tr.json';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
@@ -152,6 +153,21 @@ describe('MfaSection: açıkken', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Kapat' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Rolün gereği iki adımlı');
+  });
+
+  it('ikinci adımı zorunlu rol: kapatma formu yerine nedeni; yenileme ve değiştirme yerinde', () => {
+    renderWithProviders(<MfaSection enabled requiredByRole />);
+    expect(screen.getByText('Rolün gereği iki adımlı doğrulamayı kapatamazsın.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kapat' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'İki adımlı doğrulamayı kapat' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Yeni kodlar üret' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: tr.security.mfa.change.title })).toBeTruthy();
+  });
+
+  it('ikinci adımı zorunlu rol, uygulama kapalı: kurulum bugünkü gibi', () => {
+    renderWithProviders(<MfaSection enabled={false} requiredByRole />);
+    expect(screen.getByRole('button', { name: tr.security.mfa.enrollSubmit })).toBeTruthy();
+    expect(screen.queryByText('Rolün gereği iki adımlı doğrulamayı kapatamazsın.')).toBeNull();
   });
 
   it('TOTP kodu biçimi istemcide de denetlenir (kurtarma kodu kabul edilmez)', async () => {

@@ -225,7 +225,36 @@ describe('PhoneSection', () => {
     expect(navigationMock.router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('SMS ile iki adımlı giriş: MFA rolünde 409 rol metni', async () => {
+  it('SMS ile iki adımlı giriş: ikinci adımı zorunlu role açma sunulmaz, nedeni yazar', () => {
+    renderWithProviders(<PhoneSection available phone={PHONE} reauth="totp" mfaRequiredByRole />);
+    const region = screen.getByRole('region', { name: 'SMS ile iki adımlı giriş' });
+    expect(within(region).getByText(/^Kapalı/)).toBeTruthy();
+    expect(within(region).getByText(/SMS ile iki adımlı giriş açılamaz/)).toBeTruthy();
+    expect(within(region).queryByRole('button')).toBeNull();
+    expect(within(region).queryByRole('textbox')).toBeNull();
+  });
+
+  it('SMS ile iki adımlı giriş: zorunlu rolde açık kalmış adım kapatılır', async () => {
+    const disable = recorder();
+    server.use(getDisableSmsMfaMockHandler((info) => disable.record(info)));
+    renderWithProviders(
+      <PhoneSection
+        available
+        phone={{ ...PHONE, sms_mfa_enabled: true }}
+        reauth="totp"
+        mfaRequiredByRole
+      />,
+    );
+    const region = screen.getByRole('region', { name: 'SMS ile iki adımlı giriş' });
+    expect(within(region).queryByText(/açılamaz/)).toBeNull();
+    const user = userEvent.setup();
+    await user.type(within(region).getByLabelText('Doğrulama kodu'), '654321');
+    await user.click(within(region).getByRole('button', { name: 'SMS ile girişi kapat' }));
+    expect(await screen.findByText('SMS ile iki adımlı giriş kapatıldı.')).toBeTruthy();
+    expect(disable.bodies).toEqual([{ reauth: { totp_code: '654321' } }]);
+  });
+
+  it('SMS ile iki adımlı giriş: sayfa eskiyse 409 rol metni', async () => {
     server.use(
       problem('post', '/api/v1/me/mfa/sms', {
         code: 'identity.sms_mfa_not_allowed',

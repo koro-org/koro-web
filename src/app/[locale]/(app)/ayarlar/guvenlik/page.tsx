@@ -34,14 +34,25 @@ async function Page({ params }: LocaleParams) {
     fetchMine<listMySecurityEventsResponse>(getListMySecurityEventsUrl()),
   ]);
   const reauth = reauthKind(me.mfa_enabled);
+  // Alanı göndermeyen sürümde `false`: formlar açık kalır, Go'nun 409'u gösterilir.
+  const requiredByRole = me.mfa_required_by_role ?? false;
   return (
     <SettingsPage title={t('sections.security.title')}>
       <AyarKarti id="parola" title={t('password.title')}>
         <AyarMetni>{t('password.intro')}</AyarMetni>
         <PasswordSheet mfaEnabled={me.mfa_enabled} />
       </AyarKarti>
-      <MfaSection enabled={me.mfa_enabled} smsMfaEnabled={me.phone?.sms_mfa_enabled ?? false} />
-      <PhoneSection available={me.sms_available} phone={me.phone} reauth={reauth} />
+      <MfaSection
+        enabled={me.mfa_enabled}
+        smsMfaEnabled={me.phone?.sms_mfa_enabled ?? false}
+        requiredByRole={requiredByRole}
+      />
+      <PhoneSection
+        available={me.sms_available}
+        phone={me.phone}
+        reauth={reauth}
+        mfaRequiredByRole={requiredByRole}
+      />
       <SessionsList first={sessions} reauth={reauth} />
       <PageMessages namespaces={['audit.actions']}>
         <SecurityEvents first={events} />

@@ -275,6 +275,41 @@ describe('ikinci adım: uygulama ve SMS (WEB-221)', () => {
   });
 });
 
+describe('arama satırında ikinci adım (WEB-228)', () => {
+  const t = tr.admin.users;
+  it.each([
+    [{ mfa_enabled: true, sms_mfa_enabled: false }, t.detail.mfaApp],
+    [{ mfa_enabled: false, sms_mfa_enabled: true }, t.detail.mfaSms],
+    [{ mfa_enabled: true, sms_mfa_enabled: true }, t.detail.mfaBoth],
+    [{ mfa_enabled: false, sms_mfa_enabled: false }, t.detail.mfaOff],
+    // SMS alanını göndermeyen sürüm.
+    [{ mfa_enabled: true }, t.detail.mfaApp],
+    [{ mfa_enabled: false }, t.detail.mfaOff],
+  ])('%o: özetteki metin "%s"', async (steps, text) => {
+    server.use(
+      http.post('*/api/v1/admin/users/search', () =>
+        HttpResponse.json({
+          items: [
+            {
+              user_id: OTHER,
+              first_name: 'Ada',
+              last_name: 'Yılmaz',
+              status: 'active',
+              signup_persona: 'student',
+              created_at: '2026-01-10T10:00:00Z',
+              ...steps,
+            },
+          ],
+        }),
+      ),
+    );
+    renderWithProviders(<UserSearch />);
+    await userEvent.setup().click(screen.getByRole('button', { name: t.search.submit }));
+    const row = (await screen.findByRole('link', { name: 'Ada Yılmaz' })).closest('p')!;
+    expect(row.textContent).toContain(` · iki adımlı doğrulama (${text}) · `);
+  });
+});
+
 describe('UserRecords (break-glass)', () => {
   const profile: AdminStudentViewDTO = {
     user_id: OTHER,
