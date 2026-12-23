@@ -4912,7 +4912,7 @@
     },
     "switcher": {
       "label": "Kuruluş seçici",
-      "trigger": "{name}, kuruluşu değiştir",
+      "trigger": "(kuruluşu değiştir)",
       "search": "Kuruluş ara",
       "empty": "Kuruluş bulunamadı.",
       "current": "Açık olan kuruluş",

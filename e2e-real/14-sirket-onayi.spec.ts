@@ -75,7 +75,10 @@ test('platform yöneticisi şirket başvurusunu onaylar; şirket etkinleşir', a
     // P2 ana sayfasının başlığı "Ana sayfa"; şirketin adı yan menüdeki kurum seçicide.
     await expect(main.getByRole('heading', { level: 1 })).toHaveText(tr.org.nav.items.home);
     await expect(
-      page.getByRole('button', { name: fmt(tr.org.switcher.trigger, { name }), exact: true }),
+      page.getByRole('button', {
+        name: `${name} ${tr.org.kinds.company} ${tr.org.switcher.trigger}`,
+        exact: true,
+      }),
     ).toBeVisible();
     await expect(pending).toBeHidden();
   });

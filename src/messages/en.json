@@ -4912,7 +4912,7 @@
     },
     "switcher": {
       "label": "Organization switcher",
-      "trigger": "{name}, switch organization",
+      "trigger": "(switch organization)",
       "search": "Search organizations",
       "empty": "No organization found.",
       "current": "Current organization",
