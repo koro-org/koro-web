@@ -22,14 +22,15 @@ import {
 import { ApiError, okData } from '@/lib/api/http';
 import { filled } from '@/lib/forms/schema';
 
-import { type ReauthKind, reauthSchema } from '../reauth';
+import { EMPTY_REAUTH, type ReauthKind, reauthSchema } from '../reauth';
 
 /**
  * Telefon faktörü değişiminde mevcut numaraya kod (BE-186, WEB-074). SMS ikinci adımı açık ve kanıt parolaysa
  * (`me.mfa_enabled === false`) üç eylem (numara değiştir, kaldır, SMS adımını kapat) `phone_code` ister; TOTP kanıtı
  * yeter, bu adım hiç görünmez. Doğrulama uygulaması kurulumunun onayı da aynı adımı çizer (`AuthenticatorStep`;
- * BE-314, WEB-224). Karar Go'nundur, sayfa verisi yalnız ipucu: Go 403 `identity.phone_code_required` derse
- * adım açılır ve odak kod alanına gider; kod gönderimi 409 `identity.phone_code_not_required` derse adım kapanır,
+ * BE-314, WEB-224), parola ve e-posta değişikliği de (BE-318, WEB-231). Karar Go'nundur, sayfa verisi yalnız ipucu:
+ * Go 403 `identity.phone_code_required` derse adım açılır ve odak kod alanına gider; kod gönderimi 409
+ * `identity.phone_code_not_required` derse adım kapanır,
  * asıl eylem kullanıcının düğmesiyle kodsuz gider (kaldırma gibi eylem kendiliğinden yapılmaz). Yanlış kod (422) hesap
  * kilidine sayılır: alan boşalır, kod yeniden yazılmadan tekrar gönderilemez. Kod ve kanıt yalnız formun belleğinde,
  * uçlar Orval'ın ham fonksiyonlarıyla (`secrets.test.ts`).
@@ -80,19 +81,38 @@ export function usePhoneCodeRule(reauth: ReauthKind, smsMfaEnabled: boolean) {
 
 export type PhoneCodeRule = ReturnType<typeof usePhoneCodeRule>;
 
-/** `ApiForm` içinde, kanıt alanından sonra: gerekmiyorsa hiçbir şey çizmez. */
-export function PhoneCodeStep({ rule, reauth }: { rule: PhoneCodeRule; reauth: ReauthKind }) {
+/**
+ * `ApiForm` içinde, kanıt alanından sonra: gerekmiyorsa hiçbir şey çizmez. `passwordField`: kanıt formun `reauth`
+ * nesnesinde değil, kendi parola alanındaysa o alanın adı (parola değişikliğinin `current_password`'ü).
+ */
+export function PhoneCodeStep({
+  rule,
+  reauth,
+  passwordField,
+}: {
+  rule: PhoneCodeRule;
+  reauth: ReauthKind;
+  passwordField?: string;
+}) {
   const t = useTranslations('security.phoneCode');
   if (rule.skipped) return <p role="status">{t('notRequired')}</p>;
   if (!rule.required) return null;
-  return <PhoneCodeFields reauth={reauth} onNotRequired={rule.notRequired} />;
+  return (
+    <PhoneCodeFields
+      reauth={reauth}
+      passwordField={passwordField}
+      onNotRequired={rule.notRequired}
+    />
+  );
 }
 
 function PhoneCodeFields({
   reauth,
+  passwordField,
   onNotRequired,
 }: {
   reauth: ReauthKind;
+  passwordField?: string;
   onNotRequired: () => void;
 }) {
   const t = useTranslations('security.phoneCode');
@@ -103,7 +123,9 @@ function PhoneCodeFields({
   const resend = useSmsResend({
     send: async () => {
       const proof = reauthSchema(SendPhoneChangeCodeBody.shape.reauth, reauth).parse(
-        getValues('reauth'),
+        passwordField
+          ? { ...EMPTY_REAUTH, password: getValues(passwordField) }
+          : getValues('reauth'),
       );
       try {
         return await guard(async () => okData(await sendPhoneChangeCode({ reauth: proof })));
@@ -123,7 +145,7 @@ function PhoneCodeFields({
   }, [codeMissing, submitCount, setFocus]);
 
   const sendCode = async () => {
-    if (!(await trigger('reauth', { shouldFocus: true }))) return;
+    if (!(await trigger(passwordField ?? 'reauth', { shouldFocus: true }))) return;
     const result = await resend.run();
     if (result) setSent(result);
   };

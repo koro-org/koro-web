@@ -11,7 +11,13 @@ import { PasswordChangeForm } from './password-change-form';
  * Ayarlar › Güvenlik › Parola (koro-design B24 `#parola-sheet`, WEB-111): "Parolayı değiştir" sheet'te; mevcut
  * parola (ya da TOTP) kanıtı, yeni parola, diğer oturumların kapanacağı notu `PasswordChangeForm`'da.
  */
-export function PasswordSheet({ mfaEnabled }: { mfaEnabled: boolean }) {
+export function PasswordSheet({
+  mfaEnabled,
+  smsMfaEnabled,
+}: {
+  mfaEnabled: boolean;
+  smsMfaEnabled: boolean;
+}) {
   const t = useTranslations('settings.password');
   return (
     <KoroSheet>
@@ -19,7 +25,7 @@ export function PasswordSheet({ mfaEnabled }: { mfaEnabled: boolean }) {
         {t('change')}
       </KoroSheetTrigger>
       <KoroSheetContent title={t('change')}>
-        <PasswordChangeForm mfaEnabled={mfaEnabled} />
+        <PasswordChangeForm mfaEnabled={mfaEnabled} smsMfaEnabled={smsMfaEnabled} />
       </KoroSheetContent>
     </KoroSheet>
   );

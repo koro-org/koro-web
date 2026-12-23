@@ -34,7 +34,11 @@ async function Page({ params }: LocaleParams) {
     <SettingsPage title={t('sections.account.title')}>
       <AccountForm me={me} />
       <AyarKarti id="giris-bilgileri" title={t('account.signInTitle')}>
-        <EmailChangeForm currentEmail={me.email} mfaEnabled={me.mfa_enabled} />
+        <EmailChangeForm
+          currentEmail={me.email}
+          mfaEnabled={me.mfa_enabled}
+          smsMfaEnabled={me.phone?.sms_mfa_enabled ?? false}
+        />
       </AyarKarti>
       <AyarKarti id="kosullar" title={t('account.termsTitle')}>
         <AyarMetni className="text-base text-foreground">
