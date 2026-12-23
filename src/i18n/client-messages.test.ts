@@ -22,6 +22,7 @@ import {
  * - İstemci bileşeninin istediği ad alanı `SITE_CLIENT_NAMESPACES`'te yoksa ekranda metin yerine anahtar görünür.
  * - Panel düzenleri `PAGE_CLIENT_NAMESPACES`'i vermez (WEB-213): isteyen ekran `<PageMessages>` ile sarmazsa aynı kusur.
  * - Kök düzenden ulaşılan paket her sayfaya iner: form ve Markdown kitaplıkları orada durmaz.
+ * - Düzen ile sayfa aynı istemci modülünü çağırmaz (WEB-227): kabuk sayfanın kendi betiğine bağlanır.
  */
 const src = fileURLToPath(new URL('..', import.meta.url));
 const locale = join(src, 'app/[locale]');
@@ -75,11 +76,11 @@ function read(path: string): Module {
   return found;
 }
 
-/** Giriş dosyalarından ulaşılan istemci modülleri; `stop` dediği modülün içe aktardıkları izlenmez. */
-function clientModules(
+/** Giriş dosyalarından ulaşılan modüller, sunucu ve istemci ayrı; `stop` dediği modülün içe aktardıkları izlenmez. */
+function modules(
   entries: string[],
   { lazy, stop = () => false }: { lazy: boolean; stop?: (path: string) => boolean },
-): string[] {
+): { server: string[]; client: string[] } {
   const server = new Set<string>();
   const client = new Set<string>();
   const queue = entries.map((path) => ({ path, inClient: false }));
@@ -92,8 +93,10 @@ function clientModules(
     if (stop(item.path)) continue;
     for (const path of [...imports, ...(lazy ? later : [])]) queue.push({ path, inClient });
   }
-  return [...client];
+  return { server: [...server], client: [...client] };
 }
+
+const clientModules = (...args: Parameters<typeof modules>) => modules(...args).client;
 
 /** Uygulama kaynağı (testler ve test yardımcıları hariç). */
 function sourceFiles(dir: string): string[] {
@@ -388,5 +391,40 @@ describe('her sayfaya inen betik', () => {
         'features/imported-events/components/removal-form.tsx',
       ]),
     );
+  });
+});
+
+describe('kabuk sayfanın betiğini beklemez (WEB-227; neden: `shell-parts.tsx`)', () => {
+  const server = (entries: string[]) => modules(entries, { lazy: false }).server;
+  const names = (paths: string[], root = src) => paths.map((path) => relative(root, path)).sort();
+
+  it('kabuk düzenleri bağlantı, simge ve logoyu `shell-parts`tan alır', () => {
+    const org = ['kulup', 'sirket', 'universite'].map((kind) => `(org)/${kind}/[org]/`);
+    const layouts = ['', '(app)/', '(public)/', '(admin)/', '(org)/', ...org];
+    const direct = server(layouts.map((group) => join(locale, group, 'layout.tsx'))).filter(
+      (path) =>
+        /import \{[^}]*\bLink\b[^}]*\} from '@\/i18n\/navigation'|from '(?:lucide-react|@\/components\/koro\/koro-isaret)'/.test(
+          read(path).code,
+        ),
+    );
+    // Düzen bu dosyanın yalnız sınıf sabitini alır, bağlantısını çizmez.
+    expect(names(direct)).toEqual(['features/public/components/sign-in-action.tsx']);
+  });
+
+  it('sayfalar düzenin parçalarını içe aktarmaz', () => {
+    const shared = ['components/shell/shell-parts.tsx', 'i18n/panel-messages.tsx'];
+    const pages = routeFiles(locale).filter(
+      (path) =>
+        path.endsWith('/page.tsx') &&
+        server([path])
+          .flatMap((found) => read(found).imports)
+          .some((found) => shared.includes(relative(src, found))),
+    );
+    // Kurum seçme sayfaları kabuğu düzenden almaz, kendileri çizer (`OrgSiteFrame`).
+    expect(names(pages, locale)).toEqual([
+      '(org)/kulup/page.tsx',
+      '(org)/sirket/page.tsx',
+      '(org)/universite/page.tsx',
+    ]);
   });
 });

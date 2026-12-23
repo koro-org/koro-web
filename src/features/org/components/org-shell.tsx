@@ -1,4 +1,3 @@
-import { ExternalLinkIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
@@ -7,6 +6,7 @@ import { readPanelCollapsed } from '@/components/shell/panel-menu-server';
 import type { PanelNav, PanelNavItem } from '@/components/shell/panel-nav';
 import { PanelShell } from '@/components/shell/panel-shell';
 import { PanelUserMenu } from '@/components/shell/panel-user-menu';
+import { ExternalLinkIcon, Link } from '@/components/shell/shell-parts';
 import { buttonVariants } from '@/components/ui/button';
 import { SignedInGates } from '@/features/auth/components/signed-in-shell';
 import { getCurrentUser } from '@/features/auth/server/current-user';
@@ -17,7 +17,6 @@ import { companyAdminHint } from '@/features/company/roles';
 import { publicMediaUrl } from '@/features/public/media';
 import { orgPath } from '@/features/public/paths';
 import { WebPushSync } from '@/features/web-push/components/web-push-sync';
-import { Link } from '@/i18n/navigation';
 import { serverEnv } from '@/lib/env';
 import { DASHBOARD_PATH, orgPanelPaths, PROFILE_PATH, type PanelKind } from '@/lib/routes';
 

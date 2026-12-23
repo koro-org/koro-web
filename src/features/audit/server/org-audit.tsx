@@ -9,7 +9,7 @@ import { Notice } from '@/components/ui/notice';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE, type SearchParams } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
-import { PageMessages } from '@/i18n/panel-messages';
+import { PageMessages } from '@/i18n/page-messages';
 import {
   getQueryOrgAuditEventsUrl,
   type queryOrgAuditEventsResponse,

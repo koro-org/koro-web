@@ -1,8 +1,6 @@
-import { BellIcon } from 'lucide-react';
-
-import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
+import { BellIcon, Link } from './shell-parts';
 import { siteIconButtonClass } from './site-styles';
 
 /** Okunmamış bildirim sayısının gösterimi: 9'dan fazlası "9+" (07 §3.1 `[🔔 sayı]`). */

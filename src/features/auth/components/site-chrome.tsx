@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Link } from '@/components/shell/shell-parts';
 import { SiteAccountMenu } from '@/components/shell/site-account-menu';
 import { SiteBottomBar } from '@/components/shell/site-bottom-bar';
 import { SiteTopBar } from '@/components/shell/site-header';
@@ -12,7 +13,6 @@ import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/pa
 import { loadUnreadCount } from '@/features/notifications/server/unread';
 import { ThemeMenu } from '@/features/theme/theme-menu';
 import { WebPushSync } from '@/features/web-push/components/web-push-sync';
-import { Link } from '@/i18n/navigation';
 import type { MeDTO } from '@/lib/api/generated/model';
 import { serverEnv } from '@/lib/env';
 import { LOGIN_PATH, TICKETS_PATH, NOTIFICATIONS_PATH, REGISTER_PATH } from '@/lib/routes';

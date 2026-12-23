@@ -6,7 +6,7 @@ import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/co
 import { guardAdminAction } from '@/features/admin/server/guard';
 import { AuditChainVerify, AuditSearch } from '@/features/admin/system/components/audit-search';
 import { auditFilter, todayIn } from '@/features/audit/filters';
-import { PageMessages } from '@/i18n/panel-messages';
+import { PageMessages } from '@/i18n/page-messages';
 
 export const generateMetadata = adminTitle('audit');
 

@@ -12,7 +12,7 @@ import { reauthKind } from '@/features/security/reauth-kind';
 import { PasswordSheet } from '@/features/settings/components/password-sheet';
 import { SettingsPage } from '@/features/settings/components/settings-page';
 import { titleMetadata } from '@/i18n/metadata';
-import { PageMessages } from '@/i18n/panel-messages';
+import { PageMessages } from '@/i18n/page-messages';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 import {
   getListMySecurityEventsUrl,

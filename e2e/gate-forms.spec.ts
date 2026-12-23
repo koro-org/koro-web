@@ -1,9 +1,11 @@
-import type { Locator, Page, Route } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import type { APIRequestContext, Locator, Page, Route } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import {
   BIRTH_DATE_SESSION_VALUE,
+  CLUB_ID,
   REGISTRATION_NOTICES,
   SIGNUP_DETAILS_SESSION_VALUE,
   TERMS_SESSION_VALUE,
@@ -13,7 +15,7 @@ import { expect, test } from './test';
 /**
  * Kapı ekranları (koşul kabulü, doğum tarihi, kayıt bilgileri; koşul kapısında açık kalan telefon bölümü) sayfayla
  * değil, çizilince iner (WEB-214). İnemezse kapı açılmış sayılmaz: hata ve "Tekrar dene" görünür, arkadaki sayfa
- * çizilmez, hesap menüsünden çıkış yapılabilir.
+ * çizilmez, hesap menüsünden çıkış yapılabilir. Arkadaki sayfanın kendi betiği inmezse de kapı ve menü çalışır (WEB-227).
  */
 test.use({ signedIn: true });
 
@@ -255,3 +257,112 @@ test('telefon bölümü inemezse yalnız o bölüm düşer: koşul kabulü çal�
   await expect(phone).toBeVisible();
   await expect(rest).toHaveCount(0);
 });
+
+/**
+ * `path`'in kendi betiklerini durdurur: aynı düzende, kendi betiği olmayan `plain` sayfasında geçmeyenler. Örtülü
+ * sayfanınkiler belgede yalnız akış verisindedir, `<script>` etiketi yoktur. Belge `page.request` ile okunmaz: yanıtın
+ * dil çerezi tarayıcıya yazılır ve elle verilen oturum başlığı düşer.
+ */
+async function stopOwnChunks(
+  { page, request }: { page: Page; request: APIRequestContext },
+  { path, plain, session }: { path: string; plain: string; session: string },
+) {
+  const chunksIn = async (from: string) => {
+    const response = await request.get(from, {
+      headers: { cookie: `__Host-koro_session=${session}`, 'accept-language': 'tr' },
+      maxRedirects: 0,
+    });
+    expect(response.status(), from).toBe(200);
+    const names = (await response.text()).matchAll(/\/_next\/static\/chunks\/[\w.~-]+\.js/g);
+    return [...names].map(([name]) => name);
+  };
+  const layout = new Set(await chunksIn(plain));
+  const own = new Set((await chunksIn(path)).filter((name) => !layout.has(name)));
+  const stopped: string[] = [];
+  await page.route(CHUNKS, (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (!own.has(pathname)) return route.fallback();
+    stopped.push(pathname);
+    return route.abort();
+  });
+  return stopped;
+}
+
+async function axeViolations(axe: AxeBuilder): Promise<string[]> {
+  const { violations } = await axe
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`);
+}
+
+const BEHIND_GATE = GATES.flatMap((gate) => [
+  ...['/ayarlar/guvenlik', '/panel'].map((path) => ({
+    ...gate,
+    path,
+    plain: '/etkinliklerim/gorevli',
+    menu: accountMenu,
+    logout: tr.auth.session.logout,
+  })),
+  {
+    ...gate,
+    path: `/kulup/${CLUB_ID}`,
+    plain: `/kulup/${CLUB_ID}/duyurular/gonderimler`,
+    menu: (page: Page) => page.getByRole('button', { name: 'Deniz Yılmaz' }),
+    logout: tr.panel.logout,
+  },
+]);
+
+for (const { name, session, title, form, path, plain, menu, logout } of BEHIND_GATE) {
+  test(`${name}, ${path.replace(CLUB_ID, '<id>')}: sayfanın kendi betiği inmezse kapı, menü ve çıkış klavyeyle çalışır`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await signIn(page, session);
+    const stopped = await stopOwnChunks({ page, request }, { path, plain, session });
+    await page.goto(path);
+    await expect.poll(() => stopped.length, 'sayfanın kendi betiği durdu').toBeGreaterThan(0);
+
+    // Kapı kapalı ve kullanılabilir: arkadaki sayfa çizilmez.
+    const covered = async () => {
+      await expect(main(page)).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText([title]);
+    };
+    await covered();
+    await expect(form(page)).toBeEnabled();
+
+    let logouts = 0;
+    await page.route('**/api/v1/auth/sessions/current', (route) => {
+      logouts += 1;
+      return route.fulfill({ status: 204 });
+    });
+    // Kurum seçici dışında bütün sayfa: görünür metni adında geçmiyor (bilinen bulgu, `club-inquiries.spec.ts`).
+    const wholePage = new AxeBuilder({ page }).exclude('[data-slot="popover-trigger"].min-h-10');
+    expect(await axeViolations(wholePage)).toEqual([]);
+
+    const items = page.getByRole('menuitem');
+    const item = page.getByRole('menuitem', { name: logout, exact: true });
+    await menu(page).press('Enter');
+    await expect(items.first()).toBeFocused();
+    // Açılırken yarı saydam olan menünün renkleri animasyon bitince ölçülür.
+    await page.getByRole('menu').evaluate(async (element) => {
+      const animations = element.getAnimations({ subtree: true });
+      await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+    });
+    // Yalnız menü: açıkken sayfanın kalanı `aria-hidden`'dır, odak menüde tutulur (Radix).
+    expect(await axeViolations(new AxeBuilder({ page }).include('[role="menu"]'))).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(items).toHaveCount(0);
+    await expect(menu(page)).toBeFocused();
+    await covered();
+
+    // Çıkış menünün son öğesidir. `End` menü odağı alınca basılır, yoksa sayfaya giderdi.
+    await page.keyboard.press('Enter');
+    await expect(items.first()).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(item).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.waitForURL('**/giris');
+    expect(logouts).toBe(1);
+  });
+}
