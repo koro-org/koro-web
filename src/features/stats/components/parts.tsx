@@ -27,6 +27,18 @@ import type { StatsQuery } from '../range';
 export async function statsText() {
   const [t, format] = await Promise.all([getTranslations('stats'), getFormatter()]);
   const num = (n: number) => format.number(n);
+  /** Kişi tahmini: sayı varsa `shown` ile, yoksa eşik altı metni (süzgeçli kartta `narrowed`). */
+  const people =
+    (
+      shown: 'atLeast' | 'approx',
+      below: 'estimate.below' | 'estimate.belowPeriod',
+      narrowed: 'filters.notEnough' | 'filters.notEnoughPeriod',
+    ) =>
+    (e: AudienceCountDTO, filtered = false) => {
+      const v = estimateView(e);
+      if (v.kind === 'atLeast') return t(`estimate.${shown}`, { count: v.count });
+      return t(filtered ? narrowed : below);
+    };
   return {
     t,
     format,
@@ -38,20 +50,17 @@ export async function statsText() {
      * k ≥ 10 kişi tahmini → "< 10" / "N+". Süzgeçli kartta (WEB-085) eşik altı "yeterli veri yok (10'dan az)": daralmış
      * grubun sayısı uydurulmaz.
      */
-    estimate: (e: AudienceCountDTO, filtered = false) => {
-      const v = estimateView(e);
-      if (v.kind === 'atLeast') return t('estimate.atLeast', { count: v.count });
-      return filtered ? t('filters.notEnough') : t('estimate.below');
-    },
+    estimate: people('atLeast', 'estimate.below', 'filters.notEnough'),
+    /**
+     * Üniversitenin dönem sayısı (yeni profil, kulüp katılımcısı) → "20’den az" / "N+". Go burada alt sınır verir:
+     * 10–19 kişide de sayı gelmeyebilir (BE-326), bu yüzden "10’dan az" yazılmaz.
+     */
+    periodEstimate: people('atLeast', 'estimate.belowPeriod', 'filters.notEnoughPeriod'),
     /**
      * Segmentin saklı kitle tahmini → "< 10" / "≈ N": sayı yuvarlanmış ve tanıma bağlı sabit bir sapmalıdır (BE-203),
      * "en az" denmez. Eşik altı `estimate` ile aynı.
      */
-    audience: (e: AudienceCountDTO, filtered = false) => {
-      const v = estimateView(e);
-      if (v.kind === 'atLeast') return t('estimate.approx', { count: v.count });
-      return filtered ? t('filters.notEnough') : t('estimate.below');
-    },
+    audience: people('approx', 'estimate.below', 'filters.notEnough'),
     day: (day: string) =>
       format.dateTime(new Date(`${day}T12:00:00Z`), {
         dateStyle: 'medium',
@@ -188,7 +197,8 @@ async function StatsFilterSelect({ id, field }: { id: string; field: StatsFilter
  * Tarih aralığı seçici: aynı sayfaya GET (`baslangic`, `bitis`; kişisel değil). Alanlar Go'nun yanıtladığı aralıkla
  * dolar; "varsayılan" bağlantısı süzgeçsiz sayfadır (Go'nun varsayılanı). Geçersiz aralık uyarısı sayfayı düşürmez.
  * Panel süzgeçleri (WEB-085, `filters`) aynı formda: tek gönderim aralığı ve süzgeçleri birlikte adrese yazar,
- * "süzgeçleri kaldır" aralığı korur; reddedilen süzgecin nedeni kendi alanında.
+ * "süzgeçleri kaldır" aralığı korur; reddedilen süzgecin nedeni kendi alanında. `wholeMonths`: Go aralığı bütün takvim
+ * aylarıyla yanıtlar (üniversite, BE-326); formun altındaki açıklama bunu söyler.
  */
 export async function StatsRangeForm({
   id,
@@ -197,6 +207,7 @@ export async function StatsRangeForm({
   today,
   invalid,
   filters,
+  wholeMonths = false,
 }: {
   id: string;
   path: string;
@@ -204,6 +215,7 @@ export async function StatsRangeForm({
   today: string;
   invalid: boolean;
   filters?: StatsFilterSet;
+  wholeMonths?: boolean;
 }) {
   const { t, day } = await statsText();
   // Tarayıcı doğrulaması gönderimi engellemesin: Go'nun aralığı (gün dönümünde) sunucunun bugününü aşabilir.
@@ -261,7 +273,9 @@ export async function StatsRangeForm({
           ) : null}
         </p>
       </form>
-      <p className="text-sm text-muted-foreground">{t('range.hint')}</p>
+      <p className="text-sm text-muted-foreground">
+        {t(wholeMonths ? 'range.hintMonths' : 'range.hint')}
+      </p>
     </section>
   );
 }

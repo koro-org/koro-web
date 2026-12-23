@@ -9,7 +9,7 @@ import type { AudienceCountDTO, HomeMetricDTO } from '@/lib/api/generated/model'
  * - `yaklasik`: kitle tahmini ("yaklaşık 3.400"; segment ve canlı sayım, sapmalı yayımlanmış tahmin),
  * - `enAz`: ulaşılan kitle ("en az 1.800"; dağıtım sayaçları),
  * - `oran`: 0–1 arası oran (Go üç ondalıkla verir; yalnız yüzde olarak yazılır),
- * - `esikAlti`: "10’dan az" (sayı yok),
+ * - `esikAlti`: "10’dan az" (sayı yok); `esik: 20` → "20’den az" (üniversitenin dönem katılımcısı, BE-326),
  * - `veriYok`: sayı yok ve eşik de bilinmiyor (oransız oran, henüz koşmamış dağıtım),
  * - `gosterilmiyor`: oran var ama az kişiye dayandığı için yazılmaz ("10’dan az" yüzde sanılırdı; WEB-197).
  */
@@ -18,7 +18,7 @@ export type Sayi =
   | { tur: 'yaklasik'; deger: number }
   | { tur: 'enAz'; deger: number }
   | { tur: 'oran'; deger: number }
-  | { tur: 'esikAlti' }
+  | { tur: 'esikAlti'; esik?: 20 }
   | { tur: 'veriYok' }
   | { tur: 'gosterilmiyor' };
 
@@ -49,13 +49,16 @@ export function dagitimSayaci(deger: number | null | undefined, kostu: boolean):
   return { tur: 'enAz', deger };
 }
 
-/** Ana sayfa ölçüsü (`HomeMetricDTO`): `format` biçimi seçer; `value: null` → tahminde "10’dan az", oranda "veri yok". */
+/**
+ * Ana sayfa ölçüsü (`HomeMetricDTO`): `format` biçimi seçer. Go `estimate`'i yalnız üniversitenin dönem katılımcısında
+ * verir ve o alt sınırdır (BE-326): "en az N", `value: null` → "20’den az". Oranda `null` → "veri yok".
+ */
 export function metrikSayisi(metric: Pick<HomeMetricDTO, 'format' | 'value'>): Sayi {
   const { format, value } = metric;
   if (value === null || value === undefined)
-    return format === 'estimate' ? { tur: 'esikAlti' } : { tur: 'veriYok' };
+    return format === 'estimate' ? { tur: 'esikAlti', esik: 20 } : { tur: 'veriYok' };
   if (format === 'rate') return { tur: 'oran', deger: value };
-  if (format === 'estimate') return { tur: 'yaklasik', deger: value };
+  if (format === 'estimate') return { tur: 'enAz', deger: value };
   return { tur: 'tam', deger: value };
 }
 

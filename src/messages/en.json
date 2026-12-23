@@ -75,6 +75,7 @@
         "yaklasik": "<q>about</q> {count, number}",
         "enAz": "<q>at least</q> {count, number}",
         "esikAlti": "fewer than 10",
+        "esikAlti20": "fewer than 20",
         "veriYok": "no data",
         "gosterilmiyor": "Not shown"
       },
@@ -83,6 +84,7 @@
         "yaklasik": "<q>about</q> {count, number} students",
         "enAz": "<q>at least</q> {count, number} students",
         "esikAlti": "fewer than 10 students",
+        "esikAlti20": "fewer than 20 students",
         "veriYok": "no data",
         "gosterilmiyor": "Not shown"
       },
@@ -11160,6 +11162,7 @@
     "none": "—",
     "estimate": {
       "below": "< 10",
+      "belowPeriod": "Fewer than 20",
       "atLeast": "{count, number}+",
       "note": "Counts of people are estimates: fewer than 10 is not shown, others are rounded down.",
       "approx": "≈ {count, number}",
@@ -11173,6 +11176,7 @@
       "apply": "Apply",
       "reset": "Back to the default period",
       "hint": "You can pick up to 366 days. Start and end days are included. Türkiye time applies.",
+      "hintMonths": "Counts are shown by calendar month. The months of the days you pick are included in full.",
       "invalid": "The chosen period was invalid (future date, reversed or longer than 366 days); showing the default period."
     },
     "events": {
@@ -11338,6 +11342,7 @@
       "all": "All",
       "clear": "Clear filters",
       "notEnough": "Not enough data (fewer than 10)",
+      "notEnoughPeriod": "Not enough data (fewer than 20)",
       "notEnoughGroups": "No group is large enough to show for this filter (groups under 10 are not shown).",
       "filteredCard": "This card is narrowed by the filters you chose.",
       "optionsUnavailable": "The options could not be loaded right now; try again later.",

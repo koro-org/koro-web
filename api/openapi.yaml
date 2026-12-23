@@ -3789,6 +3789,7 @@ components:
           type: string
         participants:
           $ref: "#/components/schemas/AudienceCountDTO"
+          description: "Places kept in the club's events held by now, a lower bound like students.new_in_range (null: fewer than 20)"
       required:
         - org_id
         - name
@@ -8605,7 +8606,7 @@ components:
             - estimate
           type: string
         key:
-          description: "members: active members now; registrations: places kept in the club's events held in the range; attendance_rate: checked in / registrations of those events that use check-in, null without such a registration; sponsorship_orders: orders placed on the club's offerings; posts_published: the company's posts published; contact_requests_sent: its contact requests; contact_acceptance_rate: accepted / answered (accepted, declined, expired); orders_placed: its orders; clubs: the university's clubs; active_clubs: its clubs with an event in the range; club_events: their events; participants: places kept in those events (sensitive clubs and events of a sensitive category left out)"
+          description: "members: active members now; registrations: places kept in the club's events held in the range; attendance_rate: checked in / registrations of those events that use check-in, null without such a registration; sponsorship_orders: orders placed on the club's offerings; posts_published: the company's posts published; contact_requests_sent: its contact requests; contact_acceptance_rate: accepted / answered (accepted, declined, expired); orders_placed: its orders; clubs: the university's clubs; active_clubs: its clubs with an event in the range; club_events: their events; participants: places kept in those events, a lower bound like getUniversityStats' (null: fewer than 20; sensitive clubs and events of a sensitive category left out)"
           enum:
             - members
             - registrations
@@ -8621,7 +8622,7 @@ components:
             - participants
           type: string
         value:
-          description: "null: a rate without a whole, or an estimate below 10"
+          description: "null: a rate without a whole, or an estimate too small to show (always below 10)"
           format: double
           type:
             - number
@@ -12640,7 +12641,7 @@ components:
         currency:
           type: string
         direct_payments_status:
-          description: "Present only for a reader who may see the direct transfers: an MFA-verified buyer administrator reading an unpaid, unconfirmed model C order. The order never carries a payee bank account (BE-127): the transfers are in getOrderPaymentInstructions. available: the instructions list every payee transfer. unavailable: a payee has no approved bank account now (revoked or not yet approved; the instructions answer 409 parties.no_approved_account) or cannot be paid directly (409 orders.invalid_state); the rest of the order reads as usual"
+          description: "Present only for a reader who may see the direct transfers: an MFA-verified buyer administrator reading an unpaid, unconfirmed model C order. The order never carries a payee bank account (BE-127): the transfers are in getOrderPaymentInstructions. available: the instructions list every payee transfer. unavailable: a payee is not active now (suspended or closed; the instructions answer 409 catalog.payee_not_active), has no approved bank account (revoked or not yet approved; 409 parties.no_approved_account) or cannot be paid directly (409 orders.invalid_state); the rest of the order reads as usual"
           enum:
             - available
             - unavailable
@@ -20695,7 +20696,7 @@ components:
           type: array
         participants:
           $ref: "#/components/schemas/AudienceCountDTO"
-          description: Places kept in the clubs' events held by now
+          description: "Places kept in the clubs' events held by now, a lower bound like students.new_in_range (null: fewer than 20)"
         total:
           description: Clubs of the university in the catalog
           format: int64
@@ -20809,6 +20810,7 @@ components:
           $ref: "#/components/schemas/UniversityPendingDTO"
         range:
           $ref: "#/components/schemas/RangeDTO"
+          description: "The period answered: the whole calendar months the asked range touches, the month under way up to today. It can be wider than the asked range; show this one"
         students:
           $ref: "#/components/schemas/UniversityStudentsDTO"
       required:
@@ -20842,7 +20844,7 @@ components:
           type: array
         new_in_range:
           $ref: "#/components/schemas/AudienceCountDTO"
-          description: Student profiles created in the range
+          description: "Active student profiles created in the range: at least count, a lower bound that can be up to 19 below the exact number before the rounding to its bucket. null: fewer than 20 (always below 10)"
         total:
           $ref: "#/components/schemas/AudienceCountDTO"
       required:
@@ -39873,7 +39875,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orders/{order_id}:
     get:
-      description: "The buyer's members and platform staff get the whole order (view buyer: totals, payment, every line; never the commission, never a payee bank account: the direct transfers of an unpaid model C order are in getOrderPaymentInstructions). MFA-verified buyer administrators get direct_payments_status; when a payee has no approved bank account (unavailable) the order still reads in full and only the payment instructions answer 409. A seller's club admin or university representative gets only its own lines with its net share and the commission, the buyer's title, and status = seller_status: the status of its own lines only, never another seller's dispute or refund (view seller; Q-31). Anyone else: 404. A line with dropped_at left the unpaid order when its offering was cancelled: the order's amounts are the sums of the other lines."
+      description: "The buyer's members and platform staff get the whole order (view buyer: totals, payment, every line; never the commission, never a payee bank account: the direct transfers of an unpaid model C order are in getOrderPaymentInstructions). MFA-verified buyer administrators get direct_payments_status; when a payee is not active or has no approved bank account (unavailable) the order still reads in full and only the payment instructions answer 409. A seller's club admin or university representative gets only its own lines with its net share and the commission, the buyer's title, and status = seller_status: the status of its own lines only, never another seller's dispute or refund (view seller; Q-31). Anyone else: 404. A line with dropped_at left the unpaid order when its offering was cancelled: the order's amounts are the sums of the other lines."
       operationId: getOrder
       parameters:
         - description: Order ID (an unknown or malformed ID is 404)
@@ -39964,7 +39966,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orders/{order_id}/payment-instructions:
     get:
-      description: "Koro's collection account, the reference code to write into the transfer description and the amount still due, while the order awaits payment (409 orders.invalid_state otherwise). Without an active collection account while Koro is owed money: 409 payments.no_active_collection_account. Model C adds one separate direct transfer per payee, visible only to MFA-verified buyer administrators until direct confirmation; each account access is audited. After a line dropped out of the order (its offering was cancelled before payment) the amounts and the direct transfers are those of the lines left; a transfer of the previous amount is applied up to what the order waits for and the rest is refunded as an overpayment."
+      description: "Koro's collection account, the reference code to write into the transfer description and the amount still due, while the order awaits payment (409 orders.invalid_state otherwise). Without an active collection account while Koro is owed money: 409 payments.no_active_collection_account. Model C adds one separate direct transfer per payee, visible only to MFA-verified buyer administrators until direct confirmation; each account access is audited. The direct transfers are all or nothing: 409 catalog.payee_not_active when a payee of the order is suspended or closed, 409 parties.no_approved_account when one has no approved bank account; the answer then carries no account at all. After a line dropped out of the order (its offering was cancelled before payment) the amounts and the direct transfers are those of the lines left; a transfer of the previous amount is applied up to what the order waits for and the rest is refunded as an overpayment."
       operationId: getOrderPaymentInstructions
       parameters:
         - description: Order ID (an unknown or malformed ID is 404)
@@ -47021,7 +47023,7 @@ paths:
       x-koro-surface: org
   /api/v1/orgs/{org_id}/stats/university:
     get:
-      description: "The university's active students by degree level, class year and department (groups below 10 left out, the others rounded down to their bucket), the event density of its clubs (sensitive clubs and events of a sensitive category left out) and what waits for its decision (SR §8 Kurum). by_faculty sums the departments of each faculty. faculty_id or department_id (one of the university's, not both) narrows the students, every group again at least 10; club_id (one of its clubs) narrows the club activity, a sensitive club's staying empty; a filter that is not the university's is 422 (BE-190). Default range: the last 12 calendar months. Another kind of org is not found. The range is whole days in Europe/Istanbul (from and to inclusive, at most 366 days)."
+      description: "The university's active students by degree level, class year and department (groups below 10 left out, the others rounded down to their bucket), the event density of its clubs (sensitive clubs and events of a sensitive category left out) and what waits for its decision (SR §8 Kurum). by_faculty sums the departments of each faculty. faculty_id or department_id (one of the university's, not both) narrows the students, every group again at least 10; club_id (one of its clubs) narrows the club activity, a sensitive club's staying empty; a filter that is not the university's is 422 (BE-190). The range is answered in whole calendar months: every month it touches, the month under way up to today; range names the days answered (BE-326). students.new_in_range and the participants are read off rounded running totals: a number is a lower bound, up to 19 below the exact one before the rounding to its bucket; null stands for fewer than 20 people and is always there below 10. Default range: the last 12 calendar months. Another kind of org is not found. The range is whole days in Europe/Istanbul (from and to inclusive, at most 366 days)."
       operationId: getUniversityStats
       parameters:
         - description: Org ID

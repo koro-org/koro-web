@@ -75,6 +75,7 @@
         "yaklasik": "<q>yaklaşık</q> {count, number}",
         "enAz": "<q>en az</q> {count, number}",
         "esikAlti": "10’dan az",
+        "esikAlti20": "20’den az",
         "veriYok": "veri yok",
         "gosterilmiyor": "Gösterilmiyor"
       },
@@ -83,6 +84,7 @@
         "yaklasik": "<q>yaklaşık</q> {count, number} öğrenci",
         "enAz": "<q>en az</q> {count, number} öğrenci",
         "esikAlti": "10’dan az öğrenci",
+        "esikAlti20": "20’den az öğrenci",
         "veriYok": "veri yok",
         "gosterilmiyor": "Gösterilmiyor"
       },
@@ -11160,6 +11162,7 @@
     "none": "—",
     "estimate": {
       "below": "< 10",
+      "belowPeriod": "20’den az",
       "atLeast": "{count, number}+",
       "note": "Kişi sayıları tahmindir: 10’dan az olan gösterilmez, diğerleri aşağı yuvarlanır.",
       "approx": "≈ {count, number}",
@@ -11173,6 +11176,7 @@
       "apply": "Uygula",
       "reset": "Varsayılan döneme dön",
       "hint": "En fazla 366 gün seçebilirsin. Başlangıç ve bitiş günleri dahil. Türkiye saati geçerlidir.",
+      "hintMonths": "Sayılar takvim ayı olarak gösterilir. Seçtiğin günlerin ayları bütün olarak alınır.",
       "invalid": "Seçtiğin dönem geçersiz (ileri bir tarih, başlangıçtan önceki bir bitiş ya da 366 günden uzun). Varsayılan dönem gösteriliyor."
     },
     "events": {
@@ -11338,6 +11342,7 @@
       "all": "Hepsi",
       "clear": "Filtreleri temizle",
       "notEnough": "Yeterli veri yok (10’dan az)",
+      "notEnoughPeriod": "Yeterli veri yok (20’den az)",
       "notEnoughGroups": "Bu filtreye uyan gruplar çok küçük; 10’dan küçük gruplar gösterilmez.",
       "filteredCard": "Bu kartta yalnız seçtiğin filtrelere uyan sayılar var.",
       "optionsUnavailable": "Seçenekler şu an yüklenemedi; daha sonra yeniden dene.",

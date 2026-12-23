@@ -135,6 +135,7 @@ describe('üniversite ana sayfası', () => {
     const view = await draw(home({ kulup: CLUB }));
     expect(screen.getByRole('heading', { name: /^Robotik Kulübü · 3 Eki 2026/ })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Üniversite geneli' })).toBeTruthy();
+    expect(screen.getByText(tr.stats.range.hintMonths)).toBeTruthy();
     view.unmount();
     await draw(home());
     expect(screen.getByRole('heading', { name: /^Tüm kulüpler · 3 Eki 2026/ })).toBeTruthy();

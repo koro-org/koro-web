@@ -77,11 +77,12 @@ describe('sayı biçimi (Go alanlarından)', () => {
 
   it('ana sayfa ölçüsü biçimini format alanından alır', () => {
     expect(metrikSayisi({ format: 'count', value: 6 })).toEqual({ tur: 'tam', deger: 6 });
-    expect(metrikSayisi({ format: 'estimate', value: 450 })).toEqual({
-      tur: 'yaklasik',
-      deger: 450,
+    // Tahmin yalnız üniversitenin dönem katılımcısıdır: alt sınır, sayı yoksa 20'den az.
+    expect(metrikSayisi({ format: 'estimate', value: 450 })).toEqual({ tur: 'enAz', deger: 450 });
+    expect(metrikSayisi({ format: 'estimate', value: null })).toEqual({
+      tur: 'esikAlti',
+      esik: 20,
     });
-    expect(metrikSayisi({ format: 'estimate', value: null })).toEqual({ tur: 'esikAlti' });
     expect(metrikSayisi({ format: 'rate', value: 0.5 })).toEqual({ tur: 'oran', deger: 0.5 });
     expect(metrikSayisi({ format: 'rate', value: null })).toEqual({ tur: 'veriYok' });
     expect(cubukDegeri({ tur: 'oran', deger: 0.5 })).toBeUndefined();
@@ -101,6 +102,9 @@ describe('sayı biçimi (Go alanlarından)', () => {
           <SayiMetni sayi={{ tur: 'esikAlti' }} />
         </li>
         <li>
+          <SayiMetni sayi={{ tur: 'esikAlti', esik: 20 }} />
+        </li>
+        <li>
           <SayiMetni sayi={{ tur: 'oran', deger: 0.357 }} />
         </li>
         <li>
@@ -116,6 +120,7 @@ describe('sayı biçimi (Go alanlarından)', () => {
       'en az 1.800',
       'yaklaşık 1.250 öğrenci',
       G.sayi.esikAlti,
+      '20’den az',
       '%35,7',
       G.sayi.veriYok,
       '14',
@@ -126,10 +131,15 @@ describe('sayı biçimi (Go alanlarından)', () => {
   });
 
   it('düz metin karşılığı (aria-label) aynı; İngilizcede de niteleyici sayıdan önce', () => {
-    renderWithProviders(<DuzMetin sayilar={[{ tur: 'enAz', deger: 2400 }, { tur: 'esikAlti' }]} />);
+    renderWithProviders(
+      <DuzMetin
+        sayilar={[{ tur: 'enAz', deger: 2400 }, { tur: 'esikAlti' }, { tur: 'esikAlti', esik: 20 }]}
+      />,
+    );
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'en az 2.400',
       '10’dan az',
+      '20’den az',
     ]);
     cleanup();
     renderWithProviders(<DuzMetin sayilar={[{ tur: 'yaklasik', deger: 3400 }]} />, {
