@@ -140,6 +140,7 @@ export default async function Page({
                     today={today}
                     invalid={stats.invalid}
                     filters={filterSet}
+                    wholeMonths
                   />
                 </div>
                 <UniversityStatsView

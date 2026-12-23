@@ -86,7 +86,8 @@ export async function UniversityPending({
  * etkinlikler rakamlarda yok (Go). Üniversite toplamları kulüp seçimiyle değişmez.
  * Fakülte kırılımı (WEB-085, BE-190 `by_faculty`; adlar `getUniversity` fakültelerinden). Fakülte/bölüm süzgeci
  * öğrenci kartını, kulüp süzgeci kulüp kartını daraltır (`filtered`): kartta not, eşik altı ve boş kırılım "yeterli
- * veri yok" (10'dan küçük grup Go'dan gelmez, sayı uydurulmaz).
+ * veri yok" (10'dan küçük grup Go'dan gelmez, sayı uydurulmaz). Dönem sayıları (`new_in_range`, `participants`) alt
+ * sınırdır; sayı yoksa "20’den az" (`periodEstimate`, BE-326).
  */
 export async function UniversityStatsView({
   stats,
@@ -101,7 +102,7 @@ export async function UniversityStatsView({
   clubName?: string;
   filtered?: { students: boolean; clubs: boolean };
 }) {
-  const { t, num, estimate, day } = await statsText();
+  const { t, num, estimate, periodEstimate, day } = await statsText();
   const notEnough = (on: boolean) => (on ? t('filters.notEnoughGroups') : undefined);
   const tDegrees = await getTranslations('profile.degreeLevels');
   const s = stats.students;
@@ -130,7 +131,7 @@ export async function UniversityStatsView({
           />
           <Stat
             label={t('university.students.newInRange')}
-            value={estimate(s.new_in_range, filtered.students)}
+            value={periodEstimate(s.new_in_range, filtered.students)}
           />
         </StatGrid>
         <Breakdown
@@ -180,7 +181,7 @@ export async function UniversityStatsView({
           {c.events_in_range > 0 ? (
             <Stat
               label={t('university.clubs.participants')}
-              value={estimate(c.participants, filtered.clubs)}
+              value={periodEstimate(c.participants, filtered.clubs)}
             />
           ) : null}
         </StatGrid>
@@ -212,7 +213,7 @@ export async function UniversityStatsView({
                     label={t('university.clubs.participants')}
                     className="tabular-nums md:text-end"
                   >
-                    {estimate(item.participants, filtered.clubs)}
+                    {periodEstimate(item.participants, filtered.clubs)}
                   </TableCell>
                 </TableRow>
               ))}

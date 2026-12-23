@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 
 import type { Sayi } from './sayi';
 
+const esikAnahtari = (sayi: Extract<Sayi, { tur: 'esikAlti' }>) =>
+  sayi.esik === 20 ? 'esikAlti20' : 'esikAlti';
+
 /** Birim: `ogrenci` → "yaklaşık 1.250 öğrenci", "10’dan az öğrenci" (kitle sayımı, cümle içi). */
 export type SayiBirimi = 'ogrenci';
 
@@ -45,7 +48,7 @@ export function SayiMetni({
         </>
       );
     case 'esikAlti':
-      return <span className="whitespace-nowrap">{t(`${g}.esikAlti`)}</span>;
+      return <span className="whitespace-nowrap">{t(`${g}.${esikAnahtari(sayi)}`)}</span>;
     case 'veriYok':
     case 'gosterilmiyor':
       return <span className="text-muted-foreground">{t(`${g}.${sayi.tur}`)}</span>;
@@ -67,6 +70,7 @@ export function useSayiMetni(birim?: SayiBirimi): (sayi: Sayi) => string {
       case 'enAz':
         return t.markup(`${g}.${sayi.tur}`, { count: sayi.deger, q: (chunks) => chunks });
       case 'esikAlti':
+        return t(`${g}.${esikAnahtari(sayi)}`);
       case 'veriYok':
       case 'gosterilmiyor':
         return t(`${g}.${sayi.tur}`);

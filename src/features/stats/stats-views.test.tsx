@@ -58,6 +58,27 @@ describe('aralık seçici ve süzgeçler', () => {
     expect(screen.getByRole('status').textContent).toBe(T.range.invalid);
     expect(screen.getByRole('link', { name: T.range.reset }).getAttribute('href')).toBe('/admin');
     expect(screen.getByText(/Dönem: 3 Eki 2026 – 1 Kas 2026/)).toBeTruthy();
+    expect(screen.getByText(T.range.hint)).toBeTruthy();
+    expect(screen.queryByText(T.range.hintMonths)).toBeNull();
+  });
+
+  it('dönem takvim ayıyla yanıtlanıyorsa açıklama bunu söyler', async () => {
+    await draw(
+      <StatsRangeForm
+        id="r"
+        path="/universite/x"
+        range={RANGE}
+        today="2026-11-01"
+        invalid={false}
+        wholeMonths
+      />,
+    );
+    expect(
+      screen.getByText(
+        'Sayılar takvim ayı olarak gösterilir. Seçtiğin günlerin ayları bütün olarak alınır.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(T.range.hint)).toBeNull();
   });
 
   it('süzgeçler aynı GET formunda: adresteki adlar, seçili değer, alanda ret nedeni, aralığı koruyan temizleme', async () => {
@@ -290,7 +311,7 @@ describe('üniversite paneli istatistikleri', () => {
     );
     const students = section(T.university.students.title);
     expect(stat(students, T.university.students.total)).toBe('2.500+');
-    expect(stat(students, T.university.students.newInRange)).toBe('< 10');
+    expect(stat(students, T.university.students.newInRange)).toBe('20’den az');
     expect(stat(students, tr.profile.degreeLevels.bachelor)).toBe('2.000+');
     expect(stat(students, '3. sınıf')).toBe('600+');
     expect(stat(students, 'Bilgisayar Mühendisliği')).toBe('300+');
@@ -304,6 +325,45 @@ describe('üniversite paneli istatistikleri', () => {
       within(clubs).getByRole('heading', { name: 'Tüm kulüpler · 3 Eki 2026 – 1 Kas 2026' }),
     ).toBeTruthy();
   });
+
+  it.each([
+    { filtered: false, total: '< 10', period: '20’den az' },
+    {
+      filtered: true,
+      total: 'Yeterli veri yok (10’dan az)',
+      period: 'Yeterli veri yok (20’den az)',
+    },
+  ])(
+    'sayı yokken toplam "10’dan az", dönem sayıları "20’den az" (filtre: $filtered)',
+    async ({ filtered, total, period }) => {
+      const none = { below_threshold: true, count: null };
+      await draw(
+        <UniversityStatsView
+          stats={{
+            ...stats,
+            students: { ...stats.students, total: none, new_in_range: none },
+            clubs: {
+              ...stats.clubs,
+              participants: none,
+              items: [{ org_id: 'c1', name: 'Robotik Kulübü', events: 1, participants: none }],
+            },
+          }}
+          departments={new Map()}
+          filtered={{ students: filtered, clubs: filtered }}
+        />,
+      );
+      const students = section(T.university.students.title);
+      expect(stat(students, T.university.students.total)).toBe(total);
+      expect(stat(students, T.university.students.newInRange)).toBe(period);
+      const clubs = section(T.university.clubs.title);
+      expect(
+        within(clubs).getByText(T.university.clubs.participants, { selector: 'dt' })
+          .nextElementSibling?.textContent,
+      ).toBe(period);
+      const row = within(clubs).getByRole('row', { name: /Robotik Kulübü/ });
+      expect(row.lastElementChild?.textContent).toContain(period);
+    },
+  );
 
   it('kulüp seçimi toplamları değiştirmez, etkinlik yokken katılımcı tahmini göstermez', async () => {
     await draw(
@@ -355,7 +415,7 @@ describe('üniversite paneli istatistikleri', () => {
     );
     const clubs = section(T.university.clubs.title);
     expect(within(clubs).getByRole('heading', { name: /^Seçili kulüp ·/ })).toBeTruthy();
-    expect(stat(clubs, T.university.clubs.participants)).toBe(T.filters.notEnough);
+    expect(stat(clubs, T.university.clubs.participants)).toBe(T.filters.notEnoughPeriod);
     expect(within(clubs).queryByText(T.university.clubs.noEvents)).toBeNull();
   });
 
@@ -372,7 +432,7 @@ describe('üniversite paneli istatistikleri', () => {
     );
     const students = section(T.university.students.title);
     expect(within(students).getByRole('note').textContent).toBe(T.filters.filteredCard);
-    expect(stat(students, T.university.students.newInRange)).toBe(T.filters.notEnough);
+    expect(stat(students, T.university.students.newInRange)).toBe(T.filters.notEnoughPeriod);
     expect(within(students).getAllByText(T.filters.notEnoughGroups)).toHaveLength(2);
     expect(within(section(T.university.clubs.title)).queryByRole('note')).toBeNull();
   });
