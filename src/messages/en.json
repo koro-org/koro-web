@@ -3350,12 +3350,15 @@
       "lastSeenAt": "Last active:",
       "currentHint": "Sign out to close this session.",
       "revoke": "Close session",
-      "revokeConfirm": "Close this session?",
+      "revokeTitle": "Close session?",
+      "revokeIntro": "You will need to sign in again on that device. The session you are using now stays open.",
+      "revokeCancel": "Cancel",
+      "revokeDone": "The session was closed.",
+      "revokeGone": "We could not find that session. It may have been closed or expired.",
       "revokeOthers": "Close all other sessions",
       "revokeOthersTitle": "Close your other sessions?",
       "revokeOthersIntro": "Your sessions on other devices and browsers will be closed. This session stays open.",
       "revokeOthersSubmit": "Close all",
-      "revokeOthersCancel": "Cancel",
       "revokeOthersDone": "Your other sessions were closed."
     },
     "events": {

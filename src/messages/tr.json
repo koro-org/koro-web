@@ -3350,12 +3350,15 @@
       "lastSeenAt": "Son etkinlik:",
       "currentHint": "Bu oturumu kapatmak için çıkış yap.",
       "revoke": "Oturumu kapat",
-      "revokeConfirm": "Bu oturum kapatılsın mı?",
+      "revokeTitle": "Oturum kapatılsın mı?",
+      "revokeIntro": "O cihazda yeniden giriş yapman gerekir. Şu an kullandığın oturum açık kalır.",
+      "revokeCancel": "Vazgeç",
+      "revokeDone": "Oturum kapatıldı.",
+      "revokeGone": "Oturumu bulamadık. Kapanmış ya da süresi dolmuş olabilir.",
       "revokeOthers": "Diğer oturumların hepsini kapat",
       "revokeOthersTitle": "Diğer oturumların kapatılsın mı?",
       "revokeOthersIntro": "Diğer cihaz ve tarayıcılardaki oturumların kapanır. Bu oturum açık kalır.",
       "revokeOthersSubmit": "Hepsini kapat",
-      "revokeOthersCancel": "Vazgeç",
       "revokeOthersDone": "Diğer oturumların kapatıldı."
     },
     "events": {

@@ -18,7 +18,7 @@ import type { ReauthKind } from './reauth-kind';
 export { type ReauthKind, reauthKind } from './reauth-kind';
 
 /** Orval'ın ürettiği `…Body.shape.reauth` (bütün R uçlarında aynı biçim). */
-type ReauthContract = z.ZodOptional<
+export type ReauthContract = z.ZodOptional<
   z.ZodObject<{ password: z.ZodOptional<z.ZodString>; totp_code: z.ZodOptional<z.ZodString> }>
 >;
 

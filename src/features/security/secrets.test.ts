@@ -68,7 +68,7 @@ describe('istemcide sır yok', () => {
     // SMS (WEB-063): numara, kod ve kanıt taşıyan uçlar; girişin ikinci adımı da.
     expect(
       offenders(
-        /\buse(StartPhoneVerification|ConfirmPhoneVerification|RemoveMyPhone|EnableSmsMfa|DisableSmsMfa|SendMfaLoginSms|CompleteMfaLogin|ConfirmPasswordResetSms|VerifyPasswordResetSmsCode|CompletePasswordResetSms|SendPhoneChangeCode|EnableSmsPasswordReset|DisableSmsPasswordReset|RevokeMyOtherSessions|ChangeMyPassword|RequestEmailChange)\b/,
+        /\buse(StartPhoneVerification|ConfirmPhoneVerification|RemoveMyPhone|EnableSmsMfa|DisableSmsMfa|SendMfaLoginSms|CompleteMfaLogin|ConfirmPasswordResetSms|VerifyPasswordResetSmsCode|CompletePasswordResetSms|SendPhoneChangeCode|EnableSmsPasswordReset|DisableSmsPasswordReset|RevokeMySession|RevokeMyOtherSessions|ChangeMyPassword|RequestEmailChange)\b/,
       ),
     ).toEqual([]);
     // SMS ile parola sıfırlamanın belirteci (BE-240, WEB-127): `reset_token` yalnız sıfırlama ekranında, yalnız
