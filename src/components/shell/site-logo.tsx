@@ -1,8 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
-import { KoroYatayLogo } from '@/components/koro/koro-isaret';
-import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+
+import { KoroYatayLogo, Link } from './shell-parts';
 
 /**
  * Koro yatay logosu (koro-design `assets/logo/koro-yatay-renkli.svg`; MARKA.md "Logo"): üst çubukta bir kez, ana

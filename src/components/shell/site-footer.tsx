@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server';
 
-import { KoroIsaret } from '@/components/koro/koro-isaret';
 import {
   FOR_CLUBS_PATH,
   FOR_COMPANIES_PATH,
@@ -9,9 +8,10 @@ import {
 import { DISCLOSURE_PATH } from '@/features/disclosure/view';
 import { LEGAL_PATHS } from '@/features/legal/paths';
 import { PRODUCTS_PATH } from '@/features/products/view';
-import { Link } from '@/i18n/navigation';
 import { SOURCES_PATH } from '@/lib/routes';
 import { cn } from '@/lib/utils';
+
+import { KoroIsaret, Link } from './shell-parts';
 
 type FooterLink = { href: string; label: string };
 

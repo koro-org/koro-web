@@ -5,11 +5,11 @@ import { EnvBanner } from '@/components/shell/env-banner';
 import { readPanelCollapsed } from '@/components/shell/panel-menu-server';
 import { PanelShell } from '@/components/shell/panel-shell';
 import { PanelUserMenu } from '@/components/shell/panel-user-menu';
+import { Link } from '@/components/shell/shell-parts';
 import { SignedInGates } from '@/features/auth/components/signed-in-shell';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { readQueues } from '@/features/stats/server/read';
 import { WebPushSync } from '@/features/web-push/components/web-push-sync';
-import { Link } from '@/i18n/navigation';
 import { serverEnv } from '@/lib/env';
 import { ADMIN_PATH, DASHBOARD_PATH, PROFILE_PATH, SECURITY_PATH } from '@/lib/routes';
 

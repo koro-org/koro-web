@@ -1,4 +1,3 @@
-import { SearchIcon } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import {
@@ -15,6 +14,7 @@ import type { Locale } from '@/i18n/routing';
 import { listEventsQueryQMax } from '@/lib/api/generated/zod/events/events.zod';
 import { cn } from '@/lib/utils';
 
+import { SearchIcon } from './shell-parts';
 import { siteIconButtonClass } from './site-styles';
 
 /**
