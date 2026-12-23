@@ -207,7 +207,7 @@ const session = (n: number, current: boolean, device_label: string) => ({
   created_at: NOW,
   last_seen_at: NOW,
 });
-const MY_SESSIONS = [
+export const MY_SESSIONS = [
   session(1, true, 'Chrome, macOS'),
   session(2, false, 'Firefox, Windows'),
   session(3, false, 'Koro, Android'),
