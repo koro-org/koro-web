@@ -162,6 +162,7 @@ function Siradaki({
 }) {
   const t = useTranslations('purchases.order.next');
   const dialogs = useTranslations('purchases.order.dialogs');
+  const payment = useTranslations('purchases.payment');
   const format = useFormatter();
   const gun = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: 'long', timeZone: 'Europe/Istanbul' });
@@ -190,7 +191,7 @@ function Siradaki({
         {admin ? <CancelOrderDialog orderId={o.order_id} /> : null}
       </>,
       o.direct_payments_status === 'unavailable' ? (
-        <PanelBant ton="uyari">{t('directUnavailable')}</PanelBant>
+        <PanelBant ton="uyari">{payment('sellerAccountInvalid')}</PanelBant>
       ) : null,
     );
   }

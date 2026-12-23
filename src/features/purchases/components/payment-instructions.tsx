@@ -84,7 +84,17 @@ export async function PaymentInstructions({
   );
 }
 
-/** Talimat verilemedi (409): Go'nun kodu çeviriliyse o, değilse genel açıklama. */
+/** Satıcının hesabı kullanılamıyor: askıda ya da kapalı (BE-323), onaylı hesabı yok. */
+const SELLER_ACCOUNT_CODES: ReadonlySet<string> = new Set([
+  'catalog.payee_not_active',
+  'parties.no_approved_account',
+]);
+
+/**
+ * Talimat verilemedi (409). Satıcının hesabı kullanılamıyorsa bu sayfaya özgü metin (sipariş ayrıntısıyla aynı, WEB-233):
+ * kodların genel metni satıcıya yazılmıştır ve alıcıyı eski hesaba havale yapmaması için uyarmaz. Başka kodda Go'nun
+ * kodu çeviriliyse o, değilse genel açıklama.
+ */
 export async function PaymentUnavailable({ code }: { code?: string }) {
   const t = await getTranslations();
   const known =
@@ -93,7 +103,9 @@ export async function PaymentUnavailable({ code }: { code?: string }) {
       : undefined;
   return (
     <Notice role="status" variant="warning">
-      {known ?? t('purchases.payment.unavailable')}
+      {code && SELLER_ACCOUNT_CODES.has(code)
+        ? t('purchases.payment.sellerAccountInvalid')
+        : (known ?? t('purchases.payment.unavailable'))}
     </Notice>
   );
 }

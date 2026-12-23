@@ -2775,7 +2775,6 @@
         "label": "Sıradaki adım",
         "pay": "Havale ile {amount} öde; son ödeme {date} (Türkiye saati).",
         "paymentInfo": "Havale bilgilerini gör",
-        "directUnavailable": "Satıcılardan birinin onaylı banka hesabı henüz yok, bu yüzden havale bilgilerini gösteremiyoruz. Hesap onaylanınca bilgiler burada görünür.",
         "expired": "Ödeme gelmediği için siparişin süresi doldu.",
         "expiredNote": "Aynı paketi yeniden sipariş edebilirsin.",
         "offerings": "Paketlere bak",
@@ -2908,6 +2907,7 @@
       "amount": "Tutar",
       "notesTitle": "Açıklama",
       "unavailable": "Havale bilgileri şu an gösterilemiyor. Daha sonra tekrar dene ya da destekle iletişime geç.",
+      "sellerAccountInvalid": "Satıcının banka hesabı şu an geçerli değil. Daha önce aldığın hesap bilgisine havale yapma; güncel bilgi hazır olunca burada görünür.",
       "expiresAtValue": "{date} (Türkiye saati)"
     },
     "parties": {
@@ -4003,6 +4003,9 @@
       "no_commerce_policy": "Bu paket şu an satın alınamıyor: satış koşulları henüz tanımlanmamış. Daha sonra yeniden dene ya da Koro ekibine başvur.",
       "payee_not_active": "Bu paket şu an satın alınamıyor: satıcının ödeme bilgileri tamamlanmamış. Daha sonra yeniden dene.",
       "service_not_sellable": "Bu paket şu an satın alınamıyor: paketteki hizmet geçici olarak satışa kapalı. Daha sonra yeniden dene."
+    },
+    "parties": {
+      "no_approved_account": "Bu paket şu an satın alınamıyor: satıcının onaylı bir banka hesabı yok. Kalemi sepetten çıkar ya da daha sonra yeniden dene."
     }
   },
   "partyErrors": {

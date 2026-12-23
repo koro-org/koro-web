@@ -752,6 +752,42 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     );
   const BUYER_PAYEE = 'Bu paket şu an satın alınamıyor: satıcının ödeme bilgileri tamamlanmamış.';
 
+  it.each([
+    [
+      'tr',
+      'Siparişi ver',
+      'Bu paket şu an satın alınamıyor: satıcının onaylı bir banka hesabı yok. Kalemi sepetten çıkar ya da daha sonra yeniden dene.',
+    ],
+    [
+      'en',
+      'Place order',
+      'This offering cannot be purchased right now: the seller has no approved bank account. Remove it from the cart or try again later.',
+    ],
+  ] as const)(
+    'satıcının onaylı hesabı yok (%s): sepette satın alınamadığı yazar, havale uyarısı değil (WEB-233)',
+    async (locale, submit, text) => {
+      server.use(
+        quoteHandler(),
+        problem('post', '/api/v1/orgs/:orgId/orders', {
+          code: 'parties.no_approved_account',
+          status: 409,
+          errors: [
+            {
+              location: 'body.lines[0].offering_id',
+              message: 'No approved bank account',
+              code: 'parties.no_approved_account',
+            },
+          ],
+        }),
+      );
+      fillCart(STAND);
+      asBuyer(locale);
+      await userEvent.setup().click(screen.getByRole('button', { name: submit }));
+      await screen.findByRole('alert');
+      expect(within(line('Kariyer günü standı')).getByText(text)).toBeTruthy();
+    },
+  );
+
   it('sipariş reddinde iki farklı kodlu kalem kendi satırında kendi metniyle (alıcı yüzeyi)', async () => {
     server.use(
       quoteHandler(),
