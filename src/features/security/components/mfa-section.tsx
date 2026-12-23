@@ -41,7 +41,8 @@ import { usePhoneCodeRule } from './phone-code';
  * uygulamaya elle girilir → ilk kod + parola ile onay → on tek kullanımlık kurtarma kodu **bir kez** gösterilir. SMS
  * adımı açıksa onay mevcut numaraya gelen kodu da ister (BE-314, WEB-224); alan baştan görünür, kodsuz denenmez.
  * Açıkken: uygulamayı değiştir (`AuthenticatorChange`; MFA isteyen rolde de), kurtarma kodlarını yenile (TOTP kanıtı;
- * eski kodlar geçersiz) ya da kapat (TOTP kanıtı; MFA isteyen rolde Go 409 `identity.mfa_required_by_role`).
+ * eski kodlar geçersiz) ya da kapat (TOTP kanıtı). MFA isteyen rolde kapatma formu yerine nedeni yazar; rol sayfa
+ * açıkken geldiyse Go 409 `identity.mfa_required_by_role` döner, form aynı metni gösterir (WEB-228).
  *
  * Sır ve kodlar: yalnız bu bileşenin durumunda (bellek). Orval'ın **ham** istek fonksiyonları kullanılır (mutation
  * hook'u yanıtı TanStack önbelleğinde tutardı); URL'ye, tarayıcı deposuna, loga girmez; "kaydettim"
@@ -52,12 +53,16 @@ type Codes = { codes: string[]; changed: boolean };
 export function MfaSection({
   enabled,
   smsMfaEnabled = false,
+  requiredByRole = false,
 }: {
   enabled: boolean;
   /** `getMe.phone.sms_mfa_enabled`: yalnız uygulama kurulumunu etkiler. */
   smsMfaEnabled?: boolean;
+  /** `getMe.mfa_required_by_role`: yalnız ekran ipucu, kararı Go verir. */
+  requiredByRole?: boolean;
 }) {
   const t = useTranslations('security.mfa');
+  const tErrors = useTranslations('errors.identity');
   const router = useRouter();
   const title = useRef<HTMLHeadingElement>(null);
   const [codes, setCodes] = useState<Codes | null>(null);
@@ -119,7 +124,11 @@ export function MfaSection({
           {changing ? null : (
             <>
               <RegenerateCodes onCodes={(next) => show(next, false)} />
-              <DisableMfa onDisabled={() => router.refresh()} />
+              {requiredByRole ? (
+                <p>{tErrors('mfa_required_by_role')}</p>
+              ) : (
+                <DisableMfa onDisabled={() => router.refresh()} />
+              )}
             </>
           )}
         </>

@@ -49,7 +49,8 @@ import { SmsReset } from './sms-reset';
  * Telefon numarası ve SMS ile iki adımlı giriş (BE-172, WEB-063). Yalnız Go SMS'i sunuyorsa (`getMe.sms_available`)
  * görünür. Numara ekleme/değiştirme: numara + yeniden doğrulama kanıtı (parola; TOTP'lu hesapta TOTP, 03 §6.2) →
  * `startPhoneVerification` → SMS kodu → `confirmPhoneVerification` (kod kanıttır, R istemez). Kaldırma ve SMS ikinci
- * adımını aç/kapat R ister. MFA zorunlu rol SMS adımını açamaz: Go 409 `identity.sms_mfa_not_allowed` (rol metni).
+ * adımını aç/kapat R ister. MFA zorunlu rol SMS adımını açamaz: form yerine nedeni yazar, açık kalmış adım kapatılabilir
+ * (WEB-228); rol sayfa açıkken geldiyse Go 409 `identity.sms_mfa_not_allowed` döner, form aynı metni gösterir.
  *
  * Numara yalnız Go'nun maskeli ipucuyla gösterilir (`number_hint`, `phone_hint`); tam numara API'de yoktur. Kullanıcının
  * yazdığı numara yalnız formun belleğinde durur (yeniden gönderimde tekrar yazılmasın diye) ve doğrulanınca ya da
@@ -61,10 +62,13 @@ export function PhoneSection({
   available,
   phone,
   reauth,
+  mfaRequiredByRole = false,
 }: {
   available: boolean;
   phone?: PhoneDTO;
   reauth: ReauthKind;
+  /** `getMe.mfa_required_by_role`: yalnız ekran ipucu, kararı Go verir. */
+  mfaRequiredByRole?: boolean;
 }) {
   const t = useTranslations('security.phone');
   const format = useFormatter();
@@ -140,6 +144,7 @@ export function PhoneSection({
             key={String(phone.sms_mfa_enabled)}
             enabled={phone.sms_mfa_enabled}
             resetEnabled={phone.sms_reset_enabled}
+            requiredByRole={mfaRequiredByRole}
             reauth={reauth}
             onChanged={(on) =>
               changed(!on ? 'smsMfaOff' : phone.sms_reset_enabled ? 'smsMfaOnResetOff' : 'smsMfaOn')
@@ -367,15 +372,18 @@ function RemovePhone({
 function SmsMfa({
   enabled,
   resetEnabled,
+  requiredByRole,
   reauth,
   onChanged,
 }: {
   enabled: boolean;
   resetEnabled: boolean;
+  requiredByRole: boolean;
   reauth: ReauthKind;
   onChanged: (enabled: boolean) => void;
 }) {
   const t = useTranslations('security.smsMfa');
+  const tErrors = useTranslations('errors.identity');
   const tSecurity = useTranslations('security');
   const reauthLabels = useReauthLabels(reauth);
   const guard = useStepUpGuard();
@@ -384,6 +392,16 @@ function SmsMfa({
     reauth: EMPTY_REAUTH,
     phone_code: '',
   });
+  if (!enabled && requiredByRole) {
+    return (
+      <SectionCard aria-labelledby="sms-mfa-title">
+        <h3 id="sms-mfa-title">{t('title')}</h3>
+        <p>{t('statusOff')}</p>
+        <p>{tErrors('sms_mfa_not_allowed')}</p>
+      </SectionCard>
+    );
+  }
+
   return (
     <SectionCard aria-labelledby="sms-mfa-title">
       <h3 id="sms-mfa-title">{t('title')}</h3>

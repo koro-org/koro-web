@@ -9,6 +9,7 @@ import type { AdminUserDTO } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 import { PlatformRoleName } from '../../components/platform-role-name';
+import { secondStep } from '../second-step';
 
 /** Dil etiketinin okunur adı ("tr-TR" → "Türkçe"); tanınmayan etiket olduğu gibi. */
 function languageName(tag: string, locale: string): string {
@@ -18,12 +19,6 @@ function languageName(tag: string, locale: string): string {
   } catch {
     return tag;
   }
-}
-
-/** Açık olan ikinci adım; SMS adımının numarası yanıtta yoktur (BE-311). */
-function secondStep({ mfa_enabled: app, sms_mfa_enabled: sms }: AdminUserDTO) {
-  if (app) return sms ? 'mfaBoth' : 'mfaApp';
-  return sms ? 'mfaSms' : 'mfaOff';
 }
 
 /**

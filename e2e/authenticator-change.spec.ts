@@ -7,11 +7,11 @@ import tr from '@/messages/tr.json' with { type: 'json' };
 import { CLOCK_OFFSET } from './clock';
 import { ADMIN_USER_STEPS } from './fixtures';
 import { expectEvenPadding } from './notice';
-import { expect, loadedMain, test } from './test';
+import { expect, loadedMain, PLAIN_SESSION, test } from './test';
 
 /**
  * Doğrulama uygulamasını değiştirme (BE-311, WEB-221). Sahte oturumun rolü ikinci adımı zorunlu kılar (platform
- * yöneticisi): kapatma 409 alır, değiştirme çalışır.
+ * yöneticisi): kapatma ve SMS adımını açma sunulmaz (WEB-228), değiştirme çalışır. Rolsüz okurda ikisi de var.
  */
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 
@@ -274,16 +274,55 @@ test('sayfa yarıda yenilenirse: sır gider, eski uygulama açık, değişiklik 
   expect(seen.confirm).toEqual([]);
 });
 
-test('ikinci adımı zorunlu rol: kapatamaz, uygulamayı değiştirir', async ({ page }) => {
+const disableForm = (page: Page) => section(page).getByRole('region', { name: M.disableTitle });
+const smsStep = (page: Page) =>
+  page.getByRole('region', { name: tr.security.smsMfa.title, exact: true });
+
+for (const [width, height, colorScheme] of [
+  [390, 844, 'light'],
+  [1440, 900, 'dark'],
+] as const) {
+  test(`ikinci adımı zorunlu rol, ${width} px ${colorScheme}: kapatma ve SMS adımını açma yok`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await openPage(page);
+    await expect(section(page).getByText(tr.errors.identity.mfa_required_by_role)).toBeVisible();
+    await expect(disableForm(page)).toHaveCount(0);
+    await expect(section(page).getByRole('button', { name: M.regenerateSubmit })).toBeVisible();
+    await expect(smsStep(page).getByText(tr.errors.identity.sms_mfa_not_allowed)).toBeVisible();
+    await expect(smsStep(page).getByRole('button')).toHaveCount(0);
+    await expectFits(page, width);
+  });
+}
+
+test('rolü olmayan kişi: iki form da var; rol sayfa açıkken geldiyse 409 metni', async ({
+  page,
+  context,
+}) => {
+  await context.setExtraHTTPHeaders({ cookie: PLAIN_SESSION });
+  await page.setViewportSize({ width: 390, height: 844 });
   await openPage(page);
   await page.route('**/api/v1/me/mfa/totp/disable', (route) =>
     route.fulfill(problem({ status: 409, code: 'identity.mfa_required_by_role' })),
   );
-  const disable = section(page).getByRole('region', { name: M.disableTitle });
-  await disable.getByLabel(tr.security.reauth.totpCode).fill('111111');
-  await disable.getByRole('button', { name: M.disableSubmit, exact: true }).click();
-  await expect(disable.getByRole('alert')).toContainText(tr.errors.identity.mfa_required_by_role);
+  await page.route('**/api/v1/me/mfa/sms', (route) =>
+    route.fulfill(problem({ status: 409, code: 'identity.sms_mfa_not_allowed' })),
+  );
+  for (const [form, submit, code] of [
+    [disableForm(page), M.disableSubmit, 'mfa_required_by_role'],
+    [smsStep(page), tr.security.smsMfa.enable, 'sms_mfa_not_allowed'],
+  ] as const) {
+    await form.getByLabel(tr.security.reauth.totpCode).fill('111111');
+    await form.getByRole('button', { name: submit, exact: true }).click();
+    await expect(form.getByRole('alert')).toContainText(tr.errors.identity[code]);
+  }
+  await expectFits(page, 390);
+});
 
+test('ikinci adımı zorunlu rol: uygulamayı değiştirir', async ({ page }) => {
+  await openPage(page);
   await prove(page);
   await confirm(page);
   await expect(section(page).getByRole('heading', { name: M.codesTitle })).toBeVisible();
@@ -313,3 +352,29 @@ for (const [id, steps] of Object.entries(ADMIN_USER_STEPS)) {
     await expectFits(page, 390);
   });
 }
+
+test('yönetim: arama satırında da aynı metin', async ({ page }) => {
+  const t = tr.admin.users.search;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/v1/admin/users/search', (route) =>
+    route.fulfill({
+      json: {
+        items: Object.entries(ADMIN_USER_STEPS).map(([user_id, steps], i) => ({
+          user_id,
+          first_name: `Hesap ${i + 1}`,
+          status: 'active',
+          signup_persona: 'student',
+          created_at: '2026-01-10T10:00:00Z',
+          ...steps,
+        })),
+      },
+    }),
+  );
+  await page.goto('/admin/kullanicilar');
+  const main = await loadedMain(page);
+  await main.getByRole('button', { name: t.submit, exact: true }).click();
+  const results = main.getByRole('region', { name: t.results });
+  for (const text of [D.mfaApp, D.mfaSms, D.mfaBoth, D.mfaOff])
+    await expect(results.getByText(t.mfa.replace('{step}', text))).toHaveCount(1);
+  await expectFits(page, 390);
+});

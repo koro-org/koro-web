@@ -28,7 +28,7 @@ npm run api:sync              # koro-backend main
 npm run api:sync -- <ref>     # dal, etiket ya da 40 karakterlik commit
 ```
 
-Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonları + URL yardımcıları (`endpoints/`), tipler (`model/`), Zod 4 şemaları (`zod/`); `scripts/gen-contract.mjs` Orval'ın okumadığı parçaları: hata kodları (`problem-codes.ts`), bildirim bağlantı kataloğu (`link-paths.ts`, `x-koro-link-paths`), yükleme kuralları (`upload-rules.ts`, `x-koro-upload-rules`).
+Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonları + URL yardımcıları (`endpoints/`), tipler (`model/`), Zod 4 şemaları (`zod/`); `scripts/gen-contract.mjs` Orval'ın okumadığı parçaları: hata kodları (`problem-codes.ts`), bildirim bağlantı kataloğu (`link-paths.ts`, `x-koro-link-paths`), yükleme kuralları (`upload-rules.ts`, `x-koro-upload-rules`), denetim kaydının türleri (`audit-resource-types.ts`, `x-koro-audit-resource-types`).
 
 - Tarayıcı (Client Component): üretilen hook'lar → `src/lib/api/client.ts` (aynı origin `/api`).
 - Sunucu (Server Component, Route Handler, Server Action): `serverFetch(getXxxUrl())` (oturum cookie'si iletilir, önbelleğe alınmaz) ya da public uçlar için `publicFetch` ("use cache" uyumlu).
